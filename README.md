@@ -36,6 +36,40 @@ curl -fsSL https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/install.sh | 
 > 如果更新后拿到的还是旧版脚本，刷新一次 CDN 缓存：
 > `curl https://purge.jsdelivr.net/gh/li345299670/dsh-skills@main/install.ps1`（或把 `install.ps1` 换成 `install.sh`）。
 
+## 更新到最新（已安装过的设备）
+
+装了之后想拉最新版，跑升级脚本（只覆盖有变化的技能，旧版自动备份）：
+
+```powershell
+# Windows PowerShell
+irm https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/update.ps1 | iex
+```
+
+```bash
+# macOS / Linux / Git Bash
+curl -fsSL https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/update.sh | bash
+```
+
+只想看有没有更新、不动磁盘：
+
+```powershell
+& ([scriptblock]::Create((irm https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/update.ps1))) -Check
+```
+
+```bash
+curl -fsSL https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/update.sh | bash -s -- --check
+```
+
+更新逻辑：按目录逐文件比 SHA-256 → 一致就跳过、有差异就把旧目录改名成 `<name>.bak-<时间戳>` 再写入；装完在目标目录写 `.dsh-skills-version`（记录远端 `VERSION` 与本次更新时间），下次可据此判断落后与否。
+
+**想让它自动更新**（Windows，每天 9:00 静默检查并更新）：
+
+```powershell
+schtasks /create /tn "dsh-skills-update" /tr "powershell -NoProfile -WindowStyle Hidden -Command \"irm https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/update.ps1 | iex\"" /sc daily /st 09:00
+```
+
+> 注意：定时更新只改 `~/.dsh/skills` 里的文件，新技能仍要等下一轮会话刷新（或重启 DSH）才会出现在技能目录里。
+
 ## 包含哪些技能
 
 | 技能 | 分类 | 作用 |
