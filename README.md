@@ -9,25 +9,25 @@
 Windows（PowerShell）：
 
 ```powershell
-irm https://raw.githubusercontent.com/li345299670/dsh-skills/main/install.ps1 | iex
+irm https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/install.ps1 | iex
 ```
 
 macOS / Linux / Git Bash：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/li345299670/dsh-skills/main/install.sh | bash
+curl -fsSL https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/install.sh | bash
 ```
 
 装到自定义目录（例如 WorkBuddy 或测试 profile）：
 
 ```powershell
 # PowerShell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/li345299670/dsh-skills/main/install.ps1))) -Target 'D:\other\.dsh\skills'
+& ([scriptblock]::Create((irm https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/install.ps1))) -Target 'D:\other\.dsh\skills'
 ```
 
 ```bash
 # bash
-curl -fsSL https://raw.githubusercontent.com/li345299670/dsh-skills/main/install.sh | bash -s -- --target ~/other/.dsh/skills
+curl -fsSL https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/install.sh | bash -s -- --target ~/other/.dsh/skills
 ```
 
 脚本行为：下载仓库 zip → 解压到临时目录 → 把 `skills/*` 逐个复制进目标目录；**已存在的同名技能会先备份为 `<name>.bak-<时间戳>` 再覆盖**，不会静默丢内容。装完重启会话即可在技能目录里看到。

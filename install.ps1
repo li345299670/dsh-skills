@@ -10,7 +10,7 @@ Write-Host "==> 下载 $Repo ($Branch)" -ForegroundColor Cyan
 $tmp = Join-Path $env:TEMP ("dsh-skills-" + [guid]::NewGuid().ToString('N'))
 $zip = "$tmp.zip"
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-Invoke-WebRequest -UseBasicParsing "https://github.com/$Repo/archive/refs/heads/$Branch.zip" -OutFile $zip
+Invoke-WebRequest -UseBasicParsing "https://codeload.github.com/$Repo/zip/refs/heads/$Branch" -OutFile $zip
 Expand-Archive -Path $zip -DestinationPath $tmp -Force
 
 $src = Get-ChildItem $tmp -Directory | Select-Object -First 1

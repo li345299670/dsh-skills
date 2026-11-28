@@ -20,11 +20,22 @@ TMP="$(mktemp -d)"
 ZIP="$TMP/repo.zip"
 trap 'rm -rf "$TMP"' EXIT
 
-curl -fsSL "https://github.com/$REPO/archive/refs/heads/$BRANCH.zip" -o "$ZIP"
-unzip -q "$ZIP" -d "$TMP"
+# codeload 比 github.com/archive 快得多（实测 1s vs 15s）
+curl -fsSL "https://codeload.github.com/$REPO/zip/refs/heads/$BRANCH" -o "$ZIP"
+
+# 解压：unzip → tar(bsdtar 支持 zip) → python，三选一，Windows Git Bash 常没有 unzip
+if command -v unzip >/dev/null 2>&1; then
+  unzip -q "$ZIP" -d "$TMP"
+elif tar -xf "$ZIP" -C "$TMP" 2>/dev/null; then
+  :
+elif command -v python >/dev/null 2>&1; then
+  python -c "import sys,zipfile;zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$ZIP" "$TMP"
+else
+  echo "解压失败：需要 unzip、tar 或 python 之一"; exit 1
+fi
 
 SRC="$(find "$TMP" -maxdepth 1 -type d -name 'dsh-skills-*' | head -1)"
-[ -d "$SRC/skills" ] || { echo "包里没有 skills 目录"; exit 1; }
+[ -n "$SRC" ] && [ -d "$SRC/skills" ] || { echo "包里没有 skills 目录"; exit 1; }
 
 mkdir -p "$TARGET"
 STAMP="$(date +%Y%m%d%H%M%S)"
