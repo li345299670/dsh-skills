@@ -1,0 +1,62 @@
+# DSH 经验技能库（dsh-skills）
+
+一套由 DSH 自建、可持续维护的「经验技能」集合：把踩过的坑、验证过的流程固化成技能，装到新的 DSH / WorkBuddy 上就能直接复用。
+
+**仓库描述**：DSH 自建经验技能集（复盘沉淀 / 难题固化 / 项目总账 / 平台排障 / 交付发布），一条命令装到新的 DSH 或 WorkBuddy。
+
+## 一键安装
+
+Windows（PowerShell）：
+
+```powershell
+irm https://raw.githubusercontent.com/li345299670/dsh-skills/main/install.ps1 | iex
+```
+
+macOS / Linux / Git Bash：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/li345299670/dsh-skills/main/install.sh | bash
+```
+
+装到自定义目录（例如 WorkBuddy 或测试 profile）：
+
+```powershell
+# PowerShell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/li345299670/dsh-skills/main/install.ps1))) -Target 'D:\other\.dsh\skills'
+```
+
+```bash
+# bash
+curl -fsSL https://raw.githubusercontent.com/li345299670/dsh-skills/main/install.sh | bash -s -- --target ~/other/.dsh/skills
+```
+
+脚本行为：下载仓库 zip → 解压到临时目录 → 把 `skills/*` 逐个复制进目标目录；**已存在的同名技能会先备份为 `<name>.bak-<时间戳>` 再覆盖**，不会静默丢内容。装完重启会话即可在技能目录里看到。
+
+## 包含哪些技能
+
+| 技能 | 分类 | 作用 |
+|---|---|---|
+| `skillcraft-from-retro` | 技能工程 / meta | 复盘沉淀流程；维护协议权威版本（§11）、命名与分类规范、全技能自检 |
+| `skillcraft-from-blockers` | 技能工程 / meta | 难题反复触发后的固化流程（四问门槛、8 步） |
+| `skillcraft-ac8-modmanager` | 项目经验 | ACE COMBAT 8 MOD 管理器项目的坑位总账 |
+| `skillcraft-xiaolan-deskpet` | 项目经验 | 「小蓝」桌宠项目的经验总账 |
+| `windows-desktop-app-permissions` | 平台排障 | Windows 权限/拦截类问题排障（托盘、UIPI、SmartScreen、单实例） |
+| `web-human-verification` | 通用 web | 人机验证过不去时改用用户真实浏览器 |
+| `dsh-plugin-triage` | DSH 机制 / 运维 | 插件分诊、删留判据、卸载残留清理 |
+| `github-artifact-publish` | 交付 / 运维 | 本机产物 → GitHub 仓库/Release 全流程（判归属、脱敏、认证推送） |
+
+## 维护方式
+
+- 本仓库是**发布副本**，源头在维护者的 `~/.dsh/skills`；每次维护后重新同步并提交。
+- 上游维护协议见 `skills/skillcraft-from-retro/SKILL.md` §11（细则在 `reference/maintenance.md`）。
+- 内容已做路径脱敏（不含本机用户目录与工作区绝对路径），可安全公开。
+
+## 目录结构
+
+```
+skills/<技能名>/SKILL.md        # 技能正文（frontmatter: name + description）
+skills/<技能名>/reference/*.md  # 按需加载的细则（可选）
+install.ps1 / install.sh        # 一键安装脚本
+```
+
+命名规范：小写 kebab-case，`name` 必须匹配 `^[a-z0-9]+(-[a-z0-9]+)*$`（否则 DSH 会以 `invalid skill name` 忽略该技能）。
