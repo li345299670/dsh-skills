@@ -32,6 +32,10 @@ Get-ChildItem $skillsDir -Directory | ForEach-Object {
   $count++
 }
 
+$verFile = Join-Path $src.FullName 'VERSION'
+$remoteVer = if (Test-Path $verFile) { (Get-Content $verFile -TotalCount 1) } else { '(未知)' }
+"remote_version: $remoteVer`ninstalled_at: " + (Get-Date -Format 'o') | Set-Content -Path (Join-Path $Target '.dsh-skills-version') -Encoding UTF8
+
 Remove-Item $zip -Force -ErrorAction SilentlyContinue
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 

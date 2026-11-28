@@ -52,6 +52,9 @@ for d in "$SRC"/skills/*/; do
   COUNT=$((COUNT+1))
 done
 
+REMOTE_VER="$(head -1 "$SRC/VERSION" 2>/dev/null || true)"
+printf 'remote_version: %s\ninstalled_at: %s\n' "${REMOTE_VER:-(未知)}" "$(date -Iseconds)" > "$TARGET/.dsh-skills-version"
+
 echo ""
 echo "完成：$COUNT 个技能 -> $TARGET"
 echo "重启 DSH 会话（或等下一轮技能目录刷新）即可使用。"
