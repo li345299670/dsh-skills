@@ -32,6 +32,10 @@ curl -fsSL https://cdn.jsdelivr.net/gh/li345299670/dsh-skills@main/install.sh | 
 
 脚本行为：下载仓库 zip → 解压到临时目录 → 把 `skills/*` 逐个复制进目标目录；**已存在的同名技能会先备份为 `<name>.bak-<时间戳>` 再覆盖**，不会静默丢内容。装完重启会话即可在技能目录里看到。
 
+> 下载通道说明：安装脚本走 **jsDelivr CDN**（`raw.githubusercontent.com` 在国内常不可达），仓库 zip 走 **codeload.github.com**（比 `github.com/archive` 快十几倍）。安装脚本本身兼容无 `unzip` 的环境（自动回退 `tar` / `python`）。
+> 如果更新后拿到的还是旧版脚本，刷新一次 CDN 缓存：
+> `curl https://purge.jsdelivr.net/gh/li345299670/dsh-skills@main/install.ps1`（或把 `install.ps1` 换成 `install.sh`）。
+
 ## 包含哪些技能
 
 | 技能 | 分类 | 作用 |
