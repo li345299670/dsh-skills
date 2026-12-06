@@ -6,7 +6,7 @@
 # Defilade Demo 汉化 + MOD 管理器 · 项目经验总账
 
 **分类**：项目经验（`skillcraft-<project>` 系列）。
-**不适用**：通用 Windows 权限/拦截 → `windows-desktop-app-permissions`；Tauri/PyInstaller 的通用打包坑 → 也可看 `desktop-app-dev/reference/ac8-modmanager.md`（那边更细）。
+**不适用**：通用 Windows 权限/拦截 → `windows-desktop-app-permissions`；Tauri/PyInstaller 的通用打包坑 → 也可看 `mod-manager-dev/reference/ac8-modmanager.md`（那边更细）。
 
 ## 0. 项目地图（先认路）
 
@@ -34,7 +34,7 @@
 - onefile 启动要往 `%TEMP%` 解包，而 `<workspace>` 带 **Low Mandatory Level** → `Could not create temporary directory!`，只能部署到 `%LOCALAPPDATA%` 才能跑；
 - 没有安装包/托盘/自动更新的演进路径。
 
-**真正的失误**：开工时**没查技能库、没问技术栈偏好**。`desktop-app-dev/reference/ac8-modmanager.md` 就装在库里、开头写着「Tauri 工程（现役）」，`ls ~/.dsh/skills` 一眼可见；问一句"桌面端想用什么技术栈"也只要一行。省下的 10 秒，后面用整套迁移来还（rustup 装进工作区、vcvars、ASCII bat、sidecar TEMP、WebView2 data_directory，约 4 轮返工）。
+**真正的失误**：开工时**没查技能库、没问技术栈偏好**。`mod-manager-dev/reference/ac8-modmanager.md` 就装在库里、开头写着「Tauri 工程（现役）」，`ls ~/.dsh/skills` 一眼可见；问一句"桌面端想用什么技术栈"也只要一行。省下的 10 秒，后面用整套迁移来还（rustup 装进工作区、vcvars、ASCII bat、sidecar TEMP、WebView2 data_directory，约 4 轮返工）。
 
 **当前结论（默认策略）**
 - 桌面应用：**Tauri 外壳 + 重依赖引擎做 sidecar**；除非用户明确只要"免安装单文件"。
