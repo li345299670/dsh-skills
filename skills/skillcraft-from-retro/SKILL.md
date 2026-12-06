@@ -113,7 +113,8 @@ DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描�
 |---|---|---|---|
 | `skillcraft-from-retro` | 技能工程 / meta | 复盘沉淀流程、命名规范、防增殖 | 2026-11-28 |
 | `skillcraft-from-blockers` | 技能工程 / meta | 难题固化流程、四问门槛 | 2026-11-27 |
-| `desktop-app-dev` | 类型：桌面应用开发 | Tauri/Electron/Godot/pywebview 选型、打包体积、启动与系统集成、资源与 MOD、部署交付；项目档案在 `reference/` | 2026-12-06 |
+| `desktop-app-dev` | 类型：桌面应用开发 | Tauri/Electron/Godot/pywebview 选型、打包体积、启动与系统集成、部署交付；项目档案在 `reference/`（小蓝） | 2026-12-06 |
+| `mod-manager-dev` | 类型：MOD 管理器 | 资源格式解析（UE4SS/Godot PCK）、读写保存语义、同长度补丁、加载顺序冲突、完整性校验、启停 UI；项目档案在 `reference/`（ac8、Defilade） | 2026-12-06 |
 | `windows-desktop-app-permissions` | 平台排障 | Windows 权限/拦截类问题 | 2026-11-27 |
 | `web-human-verification` | 通用 web | 人机验证/Cloudflare 卡住时改用用户浏览器 | 2026-11-28 |
 | `dsh-plugin-triage` | DSH 机制 / 运维 | 插件三类分诊、删留判据、删除残留清理、配置三铁律 | 2026-11-27 |

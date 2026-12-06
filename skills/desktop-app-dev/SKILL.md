@@ -1,6 +1,6 @@
 ---
 name: desktop-app-dev
-description: "Windows 桌面工具开发与分发（Tauri / Electron / Godot / pywebview / PyInstaller）的类型级经验：技术选型复盘、打包与体积、exe 被拦或启动即退、托盘不显示、单实例与开机自启、DPI 与点击穿透、全屏/超宽布局、MOD 与资源改写（Godot PCK 解密重建、.gdc 常量改写）、安装卸载脚本与部署路径。要新建/维护一个桌面工具、打包发版，或遇到「点了没反应」「托盘没图标」「装不上」「被杀软拦」「打包太大」这类症状时使用；具体项目档案在 reference/。含维护协议与变更记录。"
+description: "Windows 桌面工具开发与分发（Tauri / Electron / Godot / pywebview / PyInstaller）的类型级经验：技术选型复盘、打包与体积、exe 被拦或启动即退、托盘不显示、单实例与开机自启、DPI 与点击穿透、全屏/超宽布局、安装卸载脚本与部署路径。要新建/维护一个桌面工具、打包发版，或遇到「点了没反应」「托盘没图标」「装不上」「被杀软拦」「打包太大」这类症状时使用（游戏 MOD / 资源改写见 `mod-manager-dev`）；具体项目档案在 reference/。含维护协议与变更记录。"
 ---
 
 # 桌面应用开发与分发（类型技能）
@@ -17,7 +17,7 @@ description: "Windows 桌面工具开发与分发（Tauri / Electron / Godot / p
 | 托盘没图标、开机不自启、多开、坐标点偏 | §3 |
 | 打包产物巨大、构建慢、依赖缺失 | §2 |
 | 界面贴不底、全屏/超宽错位、切换主题有脏状态 | §4 |
-| 要改游戏资源 / 做 MOD / PCK 打不开 | §5 |
+| 要改游戏资源 / 做 MOD / PCK 打不开 | `mod-manager-dev` |
 | 装到哪、怎么卸载、升级怎么平滑 | §6 |
 
 ## 1. 技术选型（先定壳，再写业务）
@@ -57,12 +57,9 @@ du -sm <dist>/* | sort -rn | head    # 先看谁最胖
 - **假脏状态**：切主题/切设置时先重置状态再渲染，否则会残留上一次的样式（典型：主题变量没刷新、滚动位置没重置）；
 - 动画：CSS 优先；需要"按键反馈"（如果冻抖动）时在壳侧监听输入事件，再通过 IPC 推给前端，比纯前端监听更可靠。
 
-## 5. 资源与 MOD（游戏方向）
+## 5. 资源与 MOD（已迁出）
 
-- **Godot PCK**：先确认是否自定义引擎（导出模板改过就解不开）；PCK 有目录表，重建时必须重算偏移与哈希；
-- **.gdc 常量改写**：只能**同长度**替换，长度变了会破坏字节码；
-- **参数型 MOD**：以"同长度补丁 + 配置开关"实现，避免整包替换；
-- 原则：改完必须用原版启动器跑一遍，确认没有被完整性校验打回。
+游戏资源改写 / MOD 管理（Godot PCK 加解密重建、.gdc 常量改写、UE4SS、同长度补丁、加载顺序与冲突）走 **`mod-manager-dev`**；本技能只管壳、打包、系统集成与分发。
 
 ## 6. 部署与交付
 
@@ -77,7 +74,7 @@ du -sm <dist>/* | sort -rn | head    # 先看谁最胖
 2. 单实例：再启动一次 → 不新开、原窗口前置；
 3. 打包产物在**干净目录**解压运行 → 不缺 DLL/资源；
 4. 改过 UI → 截图对比（1280 与 2560 两个宽度）；
-5. 改过资源/MOD → 用原版启动器验证未被完整性校验打回。
+5. 改过资源 / MOD → 走 `mod-manager-dev` 的 §8 验证。
 
 ## 8. 反例
 
@@ -88,11 +85,9 @@ du -sm <dist>/* | sort -rn | head    # 先看谁最胖
 
 ## 9. 项目档案（`reference/`，按需读）
 
-| 文件 | 覆盖 |
+| 文件 | 项目 |
 |---|---|
-| `reference/ac8-modmanager.md` | ACE COMBAT 8 MOD 管理器：Tauri + Rust 引擎 + PyInstaller 旧版、UE4SS MOD 读写、逐字节差分移植 |
 | `reference/xiaolan-deskpet.md` | 「小蓝」桌宠：三窗口透明覆盖层、13 项设置热更新、点击果冻抖动、单实例 |
-| `reference/defilade-modmanager.md` | Defilade Demo 汉化 + MOD 管理器：Godot 4.7 三层加密 PCK、.gdc 常量改写、pywebview→Tauri 选型 |
 
 > 项目档案只放"这个项目的事实"（基线数字、路径、坑位）；可复用的判据要提炼回上面 §1–§7。
 
@@ -107,3 +102,4 @@ du -sm <dist>/* | sort -rn | head    # 先看谁最胖
 | 日期 | 变更 |
 |---|---|
 | 2026-12-06 | 新建：由三个项目技能（ac8-modmanager / xiaolan-deskpet / defilade-modmanager）合并为按类型分类；项目正文移入 `reference/` |
+| 2026-12-06 | 拆分：MOD / 资源改写内容迁出到 `mod-manager-dev`；本技能保留壳与分发，项目档案仅剩 xiaolan |

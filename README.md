@@ -76,7 +76,8 @@ schtasks /create /tn "dsh-skills-update" /tr "powershell -NoProfile -WindowStyle
 |---|---|---|
 | `skillcraft-from-retro` | 技能工程 / meta | 复盘沉淀流程；维护协议权威版本（§11）、命名与分类规范、全技能自检 |
 | `skillcraft-from-blockers` | 技能工程 / meta | 难题反复触发后的固化流程（四问门槛、8 步） |
-| `desktop-app-dev` | **类型：桌面应用开发** | Windows 桌面工具开发与分发（Tauri/Electron/Godot/pywebview）：选型、打包体积、启动与系统集成、MOD 与资源改写、部署交付；项目档案在 `skills/desktop-app-dev/reference/` |
+| `desktop-app-dev` | **类型：桌面应用** | Windows 桌面工具开发与分发（Tauri/Electron/Godot/pywebview）：选型、打包体积、启动与系统集成、部署交付；项目档案在 `skills/desktop-app-dev/reference/`（小蓝） |
+| `mod-manager-dev` | **类型：MOD 管理器** | 游戏 MOD 管理器 / 汉化补丁器：UE4SS 与 Godot PCK 解析、读写保存语义、同长度补丁、加载顺序与冲突、完整性校验、启停 UI；项目档案在 `skills/mod-manager-dev/reference/`（ac8、Defilade） |
 | `windows-desktop-app-permissions` | 平台排障 | Windows 权限/拦截类问题排障（托盘、UIPI、SmartScreen、单实例） |
 | `web-human-verification` | 通用 web | 人机验证过不去时改用用户真实浏览器 |
 | `dsh-plugin-triage` | DSH 机制 / 运维 | 插件分诊、删留判据、卸载残留清理 |
