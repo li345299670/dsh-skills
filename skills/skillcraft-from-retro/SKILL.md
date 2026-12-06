@@ -10,6 +10,19 @@ description: "每个项目或阶段结束后，把可复用的好经验（顺境
 
 > **最小读取路径**（省钱，也防乱引）：只做沉淀 → 读 §1–§9 就够；要播报/记账 → 只用 §11.3、§11.4；要纠错 → 只读 §11.8。不要为了"完整"通读全文，也不要为了一个播报格式把整节读进来。
 
+## 0. 开工前先查（比复盘更省事的一步）
+
+新项目/新阶段开始前，先花 10 秒看两处，再决定技术栈：
+
+```bash
+ls ~/.dsh/skills | grep -i skillcraft-      # 有没有同类项目技能
+grep -l "Tauri\|Electron\|pywebview" ~/.dsh/skills/*/SKILL.md
+```
+
+为什么写进流程：Defilade 项目一开始选 pywebview，而同一台机器上 AC8 项目早已是 Tauri、
+技能库里就写着；等用户点出来才迁移，代价是整套工具链返工。**已有项目技能 + 用户既有栈偏好
+是选型的第一手证据，比现场权衡更快也更准。** 拿不准就问一句"桌面端想用什么栈"。
+
 ## 1. 什么时候做复盘沉淀（触发）
 
 - 一个项目/里程碑交付后（安装包能跑、验收通过）；
@@ -60,10 +73,10 @@ name = <category>-<slug>
 | 分类前缀 | 含义 | 例子 | 上限 |
 |---|---|---|---|
 | `skillcraft-` | 技能工程 / meta（如何沉淀技能） | `skillcraft-from-retro`、`skillcraft-from-blockers` | 固定 3 个以内 |
-| `skillcraft-<project>` | 单个项目的经验总账 | `skillcraft-ac8-modmanager` | 每项目 1 个 |
-| `windows-` | Windows 平台排障 | `windows-desktop-app-permissions` | 按主题 |
+| `<domain>-` | **类型 / 领域能力（默认形态）** | `desktop-app-dev`、`windows-desktop-app-permissions`、`web-human-verification` | 按主题 |
 | `dsh-` | DSH 自身机制 | `dsh-doc`、`dsh-plugin-triage` | 按主题 |
-| `<domain>-` | 其他领域（office/web/...） | 既有生态 | 按主题 |
+
+**项目不建技能**（2026-12-06 起）：项目名不进技能名。项目特有的事实写进所属**类型技能**的 `reference/<项目>.md`，可复用的判据提炼回 SKILL.md 正文。理由见 §5.1。
 
 规则：
 - slug 只表达**一个能力**，用连字符；禁止 `and`、`misc`、`other`、`v2`；
@@ -72,6 +85,17 @@ name = <category>-<slug>
 - 新建或改名后同步更新本文 §7 的台账。
 - `description` 用双引号时，正文里不能出现未转义的英文双引号（会 YAML 解析失败、技能静默消失）；用中文引号或 `\"`。
 - 每次改完 frontmatter，必须确认该技能仍出现在技能目录（例如 `ls ~/.dsh/skills` 且系统技能列表可见）。
+
+### 5.1 为什么技能会「调用不到」（路由反模式，必读）
+
+DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描述匹配当前任务**。能否被调用几乎完全由 description 决定。实测踩过的四类反模式：
+
+1. **名字里带项目名** → 只有"提到那个项目"才命中。曾建过 `skillcraft-ac8-modmanager`、`skillcraft-xiaolan-deskpet`、`skillcraft-defilade-modmanager`，做**同类新项目**（另一个 Tauri 桌面工具）时一次都没被路由到。**修法**：改成类型名（`desktop-app-dev`），触发词写症状与技术栈。
+2. **description 写"项目介绍"而不是"何时该用"** → 通篇项目背景/成绩，没有用户会说的词。**修法**：句首就是症状（「点了没反应」「托盘没图标」「打包太大」）+ 技术栈（Tauri/Godot/PCK），最后一句才是"含维护协议"这类元信息。
+3. **同类技能互相稀释** → 名里有重叠词（`dev-expert`/`dev-god`/`game-developer` 都命中"写代码"），模型会选通用那个。**修法**：类型技能只覆盖别人不覆盖的细分（桌面应用分发、Godot PCK），第一句就点明"不是通用编程"。
+4. **技能存在但没被加载** → frontmatter 坏了（`name` 非法、`description` 引号未转义）会被**静默丢弃**，目录里看不到就永远调不到。**修法**：改完必查技能目录里还在不在。
+
+判定方法：拿 5 句"用户真实会说的话"去对 description，命中 0 句就是写错了。
 
 ## 6. 固化流程（7 步）
 
@@ -89,8 +113,7 @@ name = <category>-<slug>
 |---|---|---|---|
 | `skillcraft-from-retro` | 技能工程 / meta | 复盘沉淀流程、命名规范、防增殖 | 2026-11-28 |
 | `skillcraft-from-blockers` | 技能工程 / meta | 难题固化流程、四问门槛 | 2026-11-27 |
-| `skillcraft-ac8-modmanager` | 项目经验 | AC8 MOD 管理器全部坑位 | 2026-11-27 |
-| `skillcraft-xiaolan-deskpet` | 项目经验 | 小蓝桌宠：三窗口、设置项、点击抖动、交付验证 | 2026-11-27 |
+| `desktop-app-dev` | 类型：桌面应用开发 | Tauri/Electron/Godot/pywebview 选型、打包体积、启动与系统集成、资源与 MOD、部署交付；项目档案在 `reference/` | 2026-12-06 |
 | `windows-desktop-app-permissions` | 平台排障 | Windows 权限/拦截类问题 | 2026-11-27 |
 | `web-human-verification` | 通用 web | 人机验证/Cloudflare 卡住时改用用户浏览器 | 2026-11-28 |
 | `dsh-plugin-triage` | DSH 机制 / 运维 | 插件三类分诊、删留判据、删除残留清理、配置三铁律 | 2026-11-27 |
@@ -102,7 +125,7 @@ name = <category>-<slug>
 ## 8. 防无限增殖（与 blockers 共用）
 
 1. **先查后建**；同类存在就扩写。
-2. **一项目一技能**；meta 技能固定 3 个以内。
+2. **项目不建技能**：项目事实写进类型技能的 `reference/<项目>.md`；meta 技能固定 3 个以内。
 3. **一个能力一个 slug**；禁止"大杂烩"技能。
 4. **季度清理**：连续 2 季未被引用 → 合并/删除（先备份）。
 5. **新增必须记账**：§7 台账 + 技能内变更记录。
@@ -183,4 +206,6 @@ name = <category>-<slug>
 | 2026-11-27 | reference §11.3 去掉格式串改为指针，播报格式真正只存清单 §四一处 |
 | 2026-11-28 | §11.7 补「脚本看不到的四项」人工检查；新增 §11.9 大技能拆分（渐进披露）并写入实测收益 |
 | 2026-11-28 | §7 台账新增 `github-artifact-publish`（本机产物→GitHub 仓库+Release 全流程） |
-
+| 2026-12-04 | §7 台账新增 `skillcraft-defilade-modmanager`（Defilade 汉化+MOD 管理器项目总账） |
+| 2026-12-04 | 新增 §0「开工前先查」：新项目先看同类项目技能与既有栈偏好，再定技术栈（Defilade 选型教训） |
+| 2026-12-06 | **按类型重构**：三个项目技能合并为 `desktop-app-dev`（项目正文移入 `reference/`）；§5 前缀表取消 `skillcraft-<project>`，新增 §5.1 路由反模式（为什么调用不到）；§8.2 改为「项目不建技能」 |

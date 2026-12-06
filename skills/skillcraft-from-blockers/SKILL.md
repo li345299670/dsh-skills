@@ -24,7 +24,7 @@ description: "当某个难题反复触发、多次尝试仍未解决，最终定
 3. **有根因**：能不能用一句话说明机制（不是"重装就好了"）？
 4. **不重复**：现有技能里有没有覆盖？先检索（`find-skills` 或翻 `~/.dsh/skills`），有就**更新**，不要新建。
 
-任何一问是 NO：写进项目技能（如 `skillcraft-ac8-modmanager`）的坑位清单即可，不要单独立项。
+任何一问是 NO：写进对应**类型技能**的 `reference/<项目>.md`（如 `desktop-app-dev/reference/ac8-modmanager.md`）即可，不要单独立项。
 
 ## 3. 固化流程（8 步，按顺序做）
 
@@ -77,7 +77,7 @@ ls ~/.dsh/skills/<name>/SKILL.md
 ## 6. 防无限增殖（硬约束）
 
 1. **先查后建**：新建前必须检索同类；同类存在 → 扩写章节，不新建。
-2. **一项目一技能**：项目经验每个项目最多 1 个（如 `skillcraft-ac8-modmanager`）。
+2. **项目不建技能**：项目事实写进类型技能的 `reference/<项目>.md`；类型技能按主题建，同类只扩写。
 3. **一类一通用**：通用方法论每类最多 1 个；meta 技能（`skillcraft-` 且不带项目名）固定 3 个以内（当前 `skillcraft-from-retro` / `skillcraft-from-blockers`）；项目技能走 `skillcraft-<project>`，每项目 1 个。
 4. **命名即分类**：`skillcraft-` = 技能工程 / meta；`skillcraft-<project>` = 单项目经验总账；`<domain>-*`（`windows-`、`dsh-` 等）= 领域主题。分类前缀的权威表见 `skillcraft-from-retro` §5，此处只做提醒。slug 只表达一个能力，禁止 `and`/`misc`/`other`。
 5. **季度清理**：连续 2 个季度未被引用、或结论已被推翻且无历史价值的技能，合并或删除；删除前备份。

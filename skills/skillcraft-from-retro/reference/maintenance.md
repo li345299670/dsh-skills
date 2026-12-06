@@ -50,7 +50,7 @@
 
 ### 11.5 与其他技能的关系
 - `skillcraft-from-blockers`：难题型维护的执行细则；
-- `skillcraft-ac8-modmanager`：项目级条目与基线；
+- `desktop-app-dev`：桌面应用类型判据 + 三个项目档案（`reference/`）；
 - `windows-desktop-app-permissions`：平台排障条目，同样遵守 §11；
 - 冲突时以本节为准。
 

@@ -1,7 +1,7 @@
----
-name: skillcraft-ac8-modmanager
-description: "ACE COMBAT 8 MOD 管理器（Tauri + Rust 引擎 + 旧 tkinter/Python 版）项目的全部踩坑与经验：UE4SS MOD 读写/保存语义、Tauri 打包与部署、DSH 工作区低完整性导致 exe 启动被拒、PyInstaller 编码与序列化、Rust 引擎逐字节差分移植、深色 UI 布局与假脏状态、安装/卸载脚本。当要维护、排障、二次开发这个工具，或遇到 Tauri/PyInstaller/Windows 桌面打包类问题时使用。含维护协议：每次踩坑必须回填；支持「总结一下经验」手动触发，更新后在回复末尾播报。"
----
+# 项目档案：AC8 MOD 管理器
+
+> 本文件是 `desktop-app-dev` 的项目实例档案，按需读。通用判据在 SKILL.md。
+
 
 # AC8 MOD 管理器 · 项目踩坑与经验
 
@@ -11,8 +11,8 @@ description: "ACE COMBAT 8 MOD 管理器（Tauri + Rust 引擎 + 旧 tkinter/Pyt
 
 | 内容 | 位置 |
 |---|---|
-| Tauri 工程（现役） | `<workspace>\AC8ModManagerTauri` |
-| Rust 引擎（现役） | `<workspace>\ac8-engine-rs`（`build.cmd build --release`） |
+| Tauri 工程（现役） | `<workspace>\wks1\AC8ModManagerTauri` |
+| Rust 引擎（现役） | `<workspace>\wks1\ac8-engine-rs`（`build.cmd build --release`） |
 | Python 引擎 + 旧 tkinter 版（回退） | `%USERPROFILE%\AppData\Local\Programs\AC8ModManager` |
 | 安装目录 | `%LOCALAPPDATA%\Programs\AC8ModManagerApp`（exe + engine-rs.exe） |
 | 安装包 | `AC8ModManagerTauri\AC8ModManager-Setup-1.0.0.zip`（约 2.1 MB） |
@@ -25,7 +25,7 @@ description: "ACE COMBAT 8 MOD 管理器（Tauri + Rust 引擎 + 旧 tkinter/Pyt
 ### 1.1 Tauri 从 DSH 工作区启动失败：`os error 5`
 - **现象**：`Failed to setup app: 拒绝访问。 (os error 5)`，exe 双击没窗口。
 - **根因**：DSH 工作区目录带 Low Mandatory Level 完整性标签，从那里启动的进程继承低完整性，创建窗口/托盘被 UIPI 拒绝。
-- **判定**：`icacls "<workspace>"` 看到 `Mandatory Label\Low`；从 `%LOCALAPPDATA%` 启动同一 exe 正常。
+- **判定**：`icacls "<workspace>\wks1"` 看到 `Mandatory Label\Low`；从 `%LOCALAPPDATA%` 启动同一 exe 正常。
 - **修复**：产物部署到 `%LOCALAPPDATA%\Programs\<App>\` 再运行；`deploy.cmd` 固化。**不要**试图 `icacls /setintegritylevel`（沙箱内会被拒）。
 
 ### 1.2 PyInstaller 打包后 stdout 是 GBK
@@ -156,6 +156,71 @@ description: "ACE COMBAT 8 MOD 管理器（Tauri + Rust 引擎 + 旧 tkinter/Pyt
 - 兼容性核对：HUD 要求 `provider.apiVersion == 1`，ModSettings 0.10.6 仍提供 `apiVersion = 1` ✅；
 - 装完用引擎 `state` 复核：HUD `hud=43`、ModSettings `overrides=0`、Missile `weapons=975 preset=hotas`。
 
+### 1.24 游戏本体更新后，先查 ModSettings 的 exe 哈希闸门
+- **现象**：游戏一更新，`AC8ModSettings` 可能直接不工作（设置页消失/报版本不匹配），其它 MOD 看起来正常。
+- **根因**：`AC8ModSettings/version.json` 里有 `referenceExecutableSha256`，它锁定了游戏 exe；游戏更新后 exe 变了就对不上。实测 0.10.6 锁的是 `3e47fd…`，游戏 12-01 更新后 exe 变成 `388cf1…`。
+- **判定**：
+  ```bash
+  # 本地 exe 哈希 vs version.json 里的 referenceExecutableSha256
+  sha256sum "…/Win64/AceCombat8.exe"; grep referenceExecutableSha256 "…/Mods/AC8ModSettings/version.json"
+  ```
+  不一致 ⇒ 必须把 ModSettings 升到作者为这次更新发布的版本（本项目是 0.10.7，12-01 当天发布）。
+- **配套**：HUD 通常在次日跟进（0.9.1→0.9.2，12-02 00:10），两者要一起升；作者会在更新说明里写所需 ModSettings 版本。
+- **别急升 UE4SS**：游戏更新不等于 UE4SS 要升；4.0.0 有 C++ ABI 变更，会破坏 `enhanced_hud.dll` / loader 的 `main.dll`；先确认 MOD 作者声明支持再动。
+- **检查顺序**：`appmanifest_2288340.acf` 的 buildid/LastUpdated → exe 哈希 → ModSettings 版本 → HUD 版本 → 其它 MOD 的 Nexus 文件页 `Version / Date uploaded`。
+
+**2026-12-02 实测（游戏 buildid 26581806 / exe 388cf1…）**：
+- ModSettings 0.10.7 的 `referenceExecutableSha256` 正好是新 exe 的 `388cf1…`，装完校验 `True`；
+- HUD 0.9.2 的 `schemaVersion` 仍是 **37**（0.9.1 已升到 37，这次没有 schema 变化），`config.ini` 43 键全部保留；
+- 两个包都是游戏更新当天/次日发布，属于"跟着游戏走"的必更项；其余 MOD（Missile/HOTAS/Loader/Yaw/Binder）无新版本。
+
+### 1.25 「检查更新」功能（2026-12-02 加）
+- **引擎命令**：`{"cmd":"check_updates","root":"<游戏目录>","nexus_key":"<key>"}` → `{ok, items:[{name,current,latest,status,detail,url}], has_key}`；status 取值 `latest / outdated / unknown / no_key / error`。
+- **本机版本解析规则**（都在 `updates.rs`）：HUD 读 `Scripts/main.lua` 的 `Loaded x.y.z`；ModSettings 读 `version.json`；Loader 读 `README.txt` 的 `AC8 Mod Loader x`；Missile 读 `Modern Missile Mod x`；HOTAS 读 `README.md` 的 `AC8HOTAS-x`；Yaw 读 `README.md` 的 `Version x`；FOV 没有版本号 → 永远 `unknown`。
+- **匹配陷阱**：`token_after` 必须跳过"needle 出现在更长单词里"的情况（`inputLoaded` 会误配 `Loaded`），并且只截取 `\d+(\.\d+)+` 形式的版本号；比较时忽略 `-pre/-beta` 后缀（`1.1.0-pre` 与 Nexus 的 `1.1.0` 是同一个）。
+- **上游来源**：Nexus API v1（`api.nexusmods.com/v1/games/acecombat8wingsoftheve/mods/{id}.json`，header `apikey`，无 key/坏 key 返回 401）；GitHub `releases/latest`（Yaw、Binder 不需要 key）。
+- **Loader 特例**：Nexus 上 64 号页面的 version 是 **Launcher 2.1.3**，不是 Loader 1.3.1，直接比会误报"有新版本"，所以 Loader 固定标 `unknown` 并注明。
+- **UI**：顶栏「检查更新」→ 弹窗表格；API Key 存在 WebView `localStorage` 的 `ac8.nexusKey`；无效 key 会自动清掉并提示重填；每行「复制下载页」。
+- **开发环境**：本机 Rust 工具链在 `<workspace>\wks1\tools\rust`（`CARGO_HOME`/`RUSTUP_HOME`），不在 PATH；必须用 `build.cmd`（先 vcvars64）编译，PATH 里找不到 cargo 不代表没装。
+
+### 1.26 ReShade 型 MOD（AC8 Cinematic Camera，Nexus 253）
+- 包结构：`AC8CameraFeel.addon64`（ReShade addon）+ `AC8CameraFeel-shaders/AC8GForce.fx` + `ue4ss/Mods/AC8CameraFeel/`（Lua 主逻辑 + personal.ini）。
+- 安装位置：addon 与 shaders 目录放 `Game\Binaries\Win64\` 根；Lua mod 放 `UE4SS\Mods\AC8CameraFeel`；`mods.txt` 加 `AC8CameraFeel : 1`（插在 `AC8EnhancedHUD` 之前，保持 HUD 最后）；`mods.json` 加同名 enabled 项。
+- 前置：**ReShade 6.x 带 add-on 支持**（普通版没有 addon 加载，面板/震动/画面效果全失效）；shader 要么放进 `reshade-shaders\Shaders`，要么在 `ReShade.ini` 的 `EffectSearchPaths` 追加 `,.\AC8CameraFeel-shaders\`。
+- 无 ReShade 时：文件放好、Lua mod 能加载，但只有 FOV/相机逻辑，面板与画面效果不出现——别对用户说"装好了能用"。
+- 冲突：它检测到别的 MOD 控制飞行 FOV（如 `AC8CockpitFOV`）时会主动让出 FOV；PageUp/PageDown 调 FOV 因此无效。
+- 写 `mods.txt` 时注意行尾：用 `read_text` 再 `splitlines` 可能留下 `\r`，写成 `\r\r\n` 会让 UE4SS 解析出空行；要按 bytes 读、统一 `\r`/`\n` 再以 `\r\n` 重写。
+
+### 1.27 给 AC8 装 ReShade（add-on 版）
+- 下载：`https://reshade.me/downloads/ReShade_Setup_<ver>_Addon.exe`（页面 HTML 里能直接 grep 到当前版本；普通版没有 add-on，别下）。
+- **免 GUI 装法**：`7z x ReShade_Setup_x.y.z_Addon.exe -o<dir>` 解出 `ReShade64.dll`，复制成游戏目录的 **`dxgi.dll`**（UE5/DX12 用 dxgi 代理）；再写 `ReShade.ini`：
+  ```ini
+  [GENERAL]
+  EffectSearchPaths=.\reshade-shaders\Shaders,.\AC8CameraFeel-shaders
+  TextureSearchPaths=.\reshade-shaders\Textures
+  [ADDON]
+  AddonPath=.
+  [INPUT]
+  KeyOverlay=36
+  ```
+- `.addon64` 放游戏目录根即可被 `AddonPath=.` 加载；shader 放 `reshade-shaders\Shaders` 或加进 `EffectSearchPaths`。
+- 校验：`(Get-Item dxgi.dll).VersionInfo.FileVersion` 应为 `6.x.x.x`；运行后游戏目录会生成 `ReShade.log`。
+- 卸载：删 `dxgi.dll`、`ReShade.ini`、`reshade-shaders`、`AC8CameraFeel.addon64`、`AC8CameraFeel-shaders`。
+
+### 1.28 CameraFeel 页：ReShade 开关 + 参数查看（2026-12-02）
+- 新 kind `cameraf`：`personal.ini` + `Scripts/main.lua` 且无 `config.ini`；参数从 `settings.ini`（进游戏后生成）优先，否则读 `personal.ini`，共 **132 键**，按 `TP_/CP_/FP_` 与「全局/其他」分组。
+- 页面结构：启用状态卡 → **ReShade 卡**（注入状态 + 停用/启用按钮、Addon、Shader 三行）→ **自定义参数（只读）** 卡。
+- ReShade 开关实现：`reshade_toggle {enabled}` 把 `Win64\dxgi.dll` ↔ `dxgi.dll.disabled` 改名；状态由 `state.reshade` 提供（installed/enabled/addon/shader）。
+- **权限坑**：DSH 直接启动的引擎是低完整性，改名 Program Files 下的 dll 会 `拒绝访问 (os error 5)`；从已部署的 app（普通用户进程）调用才成功——排查时别把低完整性失败当成代码 bug。
+- 参数只读：这些值由 ReShade 面板写入，工具不做编辑（要改就进游戏面板或直接编辑 ini）。
+
+### 1.29 应用图标：按尺寸自适应 + 手写多尺寸 ICO（2026-12-04）
+- 需求：图标要一眼看出「战机 + HUD」。最终方案：深空蓝圆角底 + 青色断续 HUD 环 + 四向刻度 + 白色战机俯视剪影 + 琥珀喷口。
+- **关键坑**：Pillow 的 `img.save(ico, sizes=[...])` 只用一张源图缩放，32px 会把虚线圈糊成噪点。正确做法是 **每档尺寸单独渲染**（16/20 用简化三角翼、24–40 用实线环 + 完整剪影、≥64 用断续环 + 座舱/喷口细节），再把各尺寸 PNG 手写进 ICO 容器（header `0,1,N` + 每项 `BBBBHHII` + PNG 数据）。
+- 生成后校验：`Image.open(ico).info["sizes"]` 应覆盖 16–256；再用 `.NET Icon.ExtractAssociatedIcon(exe)` 抽 exe 内嵌图标确认 Tauri 真的换了。
+- 换完要**重建 + 部署**（图标编进 exe 资源），并重建桌面/开始菜单快捷方式（`WScript.Shell` 设 `IconLocation=exe,0`），最后 `ie4uinit.exe -show` 刷缓存，否则资源管理器仍显示旧图标。
+- **实测补充（2026-12-04）**：`IconLocation=exe,0` 时桌面仍可能显示旧图标（缓存/提取失败）。更稳的做法是把 `icon.ico` 复制成应用目录里的 `app.ico`，快捷方式 `IconLocation=<app>\app.ico,0`，再跑 `ie4uinit.exe -ClearIconCache` + `ie4uinit.exe -show`；仍不刷新就重启 explorer.exe。
+
 ## 2. 维护协议（强制，写在技能里就是为了每次踩坑都回来改）
 
 1. **触发**：任何新坑（系统拦截、构建失败、布局 bug、数据损坏、用户重复抱怨同一现象）在解决后 24h 内回填本技能。
@@ -170,7 +235,7 @@ description: "ACE COMBAT 8 MOD 管理器（Tauri + Rust 引擎 + 旧 tkinter/Pyt
 
 - **手动触发**：用户说"总结一下经验 / 复盘 / 沉淀一下 / 更新技能"时，立即整理本次会话的新坑并回填，不等频次约束。
 - **自动触发**：新坑解决、同一问题第二次出现、项目交付、旧结论过期时回填。
-- **播报**：格式以 `~/.dsh/SKILLS-MANAGED.md` §四为准（唯一权威）；本技能播报名 `skillcraft-ac8-modmanager`；未改动不播报。
+- **播报**：格式以 `~/.dsh/SKILLS-MANAGED.md` §四为准（唯一权威）；本技能播报名 `desktop-app-dev`；未改动不播报。
 - 完整总则见 `skillcraft-from-retro` §11（对所有 DSH 自产技能生效）。
 
 ## 3. 变更记录
@@ -190,3 +255,10 @@ description: "ACE COMBAT 8 MOD 管理器（Tauri + Rust 引擎 + 旧 tkinter/Pyt
 | 2026-11-27 | §2.3 不删历史改为引用 retro §11.8 纠错流程，不再自写 |
 | 2026-11-27 | 播报行收敛为指针（格式以清单 §四为准），删掉本文件里的重复格式 |
 | 2026-11-27 | 修正分类行笔误 `skillcraft--` → `skillcraft-<project>`，补「不适用」边界 |
+| 2026-12-02 | 补 1.24 游戏更新后的 exe 哈希闸门与 ModSettings/HUD 跟进顺序 |
+| 2026-12-02 | 补 1.24 实测：ModSettings 0.10.7 哈希匹配新 exe、HUD 0.9.2 schema 仍 37 |
+| 2026-12-02 | 新增 1.25「检查更新」：引擎 check_updates、版本解析与 Nexus/GitHub 来源 |
+| 2026-12-02 | 新增 1.26 ReShade 型 MOD 安装（Cinematic Camera 253）：addon/shaders 位置、ReShade 前置、mods.txt 行尾坑 |
+| 2026-12-02 | 新增 1.27 ReShade add-on 免 GUI 安装（7z 解包 + dxgi 代理）；并修正检查更新的版本口径（MAIN 文件名解析、Loader 不比较、新增 CameraFeel） |
+| 2026-12-02 | 新增 1.28 CameraFeel 页（ReShade 开关 + 132 项只读参数），含低完整性改名失败的坑 |
+| 2026-12-04 | 新增 1.29 图标设计（战机+HUD、按尺寸自适应、手写 ICO、快捷方式/缓存刷新） |

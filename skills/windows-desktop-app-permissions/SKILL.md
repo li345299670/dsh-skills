@@ -35,7 +35,7 @@ description: "Windows 桌面应用（Tauri/Electron/原生 exe）在开发与分
 DSH 的 `workspace-write` 会给工作区目录打 **Low Mandatory Level** 完整性标签：
 
 ```
-icacls <workspace>
+icacls <workspace>\wks1
   Mandatory Label\Low Mandatory Level:(OI)(CI)(NW)
 ```
 
@@ -44,7 +44,7 @@ icacls <workspace>
 ### 判定
 ```bash
 # 1) 看目录标签
-icacls "<workspace>"
+icacls "<workspace>\wks1"
 
 # 2) 看进程完整性（4096=Low，8192=Medium）
 #    最直观：从工作区启动 exe，然后看托盘有没有图标 + 日志里的 GetLastError=5

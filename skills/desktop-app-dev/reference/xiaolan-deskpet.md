@@ -1,7 +1,6 @@
----
-name: skillcraft-xiaolan-deskpet
-description: "「小蓝」桌面宠物（Tauri v2 + WebView2 全屏透明覆盖层 + Rust Win32 托盘 + DeepSeek 识图）的项目经验总账：三窗口架构（pet/settings/menu）、设置页 13 项参数热更新、AI 控制节奏（巡游/看屏幕间隔）、点击果冻抖动（Rust 侧按键检测 + hover 定时重算）、单实例、部署到 %LOCALAPPDATA%\\Programs 的原因与流程、以及每次改动后的验证命令。当要维护小蓝、加设置项、改交互、重新构建部署，或遇到托盘/设置窗口/DPI/点击穿透相关问题时使用。含维护协议与变更记录。"
----
+# 项目档案：小蓝桌宠
+
+> 本文件是 `desktop-app-dev` 的项目实例档案，按需读。通用判据在 SKILL.md。
 
 # 小蓝桌宠 · 项目经验总账
 
@@ -27,7 +26,7 @@ description: "「小蓝」桌面宠物（Tauri v2 + WebView2 全屏透明覆盖�
 | 日志 | exe 同级 `data/pet.log` |
 | 构建 | `app-tauri\build.cmd`，增量 ≈ 65–80 秒 |
 | 部署 | `deskpet\deploy.cmd`（杀进程 → 复制 → 校验） |
-| 源码根 | `<workspace>\deskpet` |
+| 源码根 | `<workspace>\wks1\deskpet` |
 
 > **Electron 版已废弃**：本机 Electron GUI 启动即 `0xC0000005`（crashpad 都起不来），任何最小复现都崩，所以改 Tauri。体积也从 ~150 MB 降到 8.5 MB。
 
@@ -153,7 +152,7 @@ Rust `clamp` 后随 `worthy` 一起返回；`pet.html` 里只在开关打开时�
 - **加设置项**：按 §5 的四处同步清单。
 - **升级 Tauri/WebView2 大版本**：重跑 §3，重点看托盘与设置窗口预建是否仍成立。
 - **结论过期**：按 `skillcraft-from-retro` §11.8 走（标【存疑】→ 扫传播面 → 标【已修正】另起条目），不删历史。
-- **播报**：格式见 `~/.dsh/SKILLS-MANAGED.md` §四；本技能播报名 `skillcraft-xiaolan-deskpet`；未改动不播报。
+- **播报**：格式见 `~/.dsh/SKILLS-MANAGED.md` §四；本技能播报名 `desktop-app-dev`；未改动不播报。
 
 ---
 
