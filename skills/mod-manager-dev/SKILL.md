@@ -99,3 +99,4 @@ description: "游戏 MOD 管理器这类工具的通用经验：MOD 读写与保
 | 日期 | 变更 |
 |---|---|
 | 2026-12-06 | 新建：按"项目类型"合并 MOD 管理器类经验（ac8 + Defilade 两个项目档案移入 reference/） |
+- **打包性能**：位置相关加密下用「保持布局 + 就地补丁」，3.9GB 包 19s → 2.6s（详见 reference/defilade-modmanager.md §8）
