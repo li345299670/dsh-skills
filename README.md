@@ -82,6 +82,8 @@ schtasks /create /tn "dsh-skills-update" /tr "powershell -NoProfile -WindowStyle
 | `web-human-verification` | 通用 web | 人机验证过不去时改用用户真实浏览器 |
 | `dsh-plugin-triage` | DSH 机制 / 运维 | 插件分诊、删留判据、卸载残留清理 |
 | `github-artifact-publish` | 交付 / 运维 | 本机产物 → GitHub 仓库/Release 全流程（判归属、脱敏、认证推送） |
+| `game-cg-unlock` | **类型：游戏工具** | 解锁单机游戏 CG/画廊/回想并导出有进度的全解锁存档（Unity / RPG Maker / Utage）；项目档案在 `skills/game-cg-unlock/reference/` |
+| `vam-resource-download` | **类型：游戏资源维护** | VaM / F95zone 收藏作者资源更新：版本比对、MediaFire/PixelDrain 下载、VAR 校验、日期归档、管理器刷新 |
 
 ## 维护方式
 
