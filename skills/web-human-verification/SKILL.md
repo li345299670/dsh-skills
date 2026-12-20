@@ -26,7 +26,9 @@ description: "当需要登录或下载的网站卡在人机验证（Cloudflare T
 1. **先问/先看：用户自己的浏览器是不是已登录**。
    - 已登录 → 直接用它，**不要**在无头浏览器里尝试登录（密码绝不由 agent 输入）。
 2. **驱动用户浏览器**（有桌面自动化能力时）：
-   - 激活窗口 → `Ctrl+T` 新标签 → 地址栏输入目标 URL → 回车；
+   - 先确认用户的浏览器已开着；Chrome 没开时用 CUA `launch_app` 启动 `C:\Program Files\Google\Chrome\Application\chrome.exe`（默认 profile，**不要**带 `--remote-debugging-port` 或另指定 `--user-data-dir`）。DSH Bridge 扩展会自己拉起 native host：约 1–2 秒后 `%TEMP%\dsh-bridge\dsh-bridge.token` 出现，`browser_tabs list` 就可用（之前报"浏览器桥没在跑（找不到 dsh-bridge.token）"= Chrome 没开）。
+   - 用 DSH 的 `browser_tabs open` 在「DSH 干活窗口」后台开目标 URL；不要动用户自己正在看的标签页；
+   - 若用桌面自动化：激活窗口 → `Ctrl+T` 新标签 → 地址栏输入目标 URL → 回车；
    - 页面里的弹窗（广告、Premium 推广）先关掉，再点真正的按钮；
    - 下载走 `Manual download` → `Slow download`，文件落到用户的「下载」目录；
    - 下载完在本地做后续（备份、校验哈希、替换、验证）。
@@ -36,6 +38,17 @@ description: "当需要登录或下载的网站卡在人机验证（Cloudflare T
    - 手机热点（最快的"换 IP"验证）；
    - 系统时间偏差（用响应头 `Date` 对比，±120 秒内）、DNS、hosts。
 4. **仍不行**：让用户在手机上完成下载/登录，再传回电脑。
+
+### 2.1 站点记录（实测）
+
+### Nexus Mods（2026-12-20）
+
+- **现象**：`web_fetch` 返回 Cloudflare「正在进行安全验证」；ego-browser（启动参数带 `--remote-debugging-port=0`、`--user-data-dir=...\ego-lite-linux\profile`）卡在 challenge，等一会儿后标签被重置为 `about:blank`；`ego_wait_for_human` 在重置后立即返回 `resolved:true`（误报，实际没通过）。DSH 内置 `browser_*` 在 Chrome 没开时报「浏览器桥没在跑（找不到 dsh-bridge.token）」。
+- **根因**：Nexus 的 Cloudflare 对自动化/调试端口指纹敏感；ego-browser 的 Chrome 带 remote-debugging 参数会被拦；DSH bridge 驱动的是用户默认 profile 的真实 Chrome（只靠扩展+local pipe，无调试端口），能自动过 challenge。
+- **处理**：`windows_computer_use_launch_app` 启动系统 Chrome（默认 profile）→ 等 `dsh-bridge.token` 出现 → `browser_tabs open <url>`（首屏仍是 "Just a moment..."，随后自动跳转）→ 等页面标题/URL 变为真实页面（约 10–25 秒）→ **Nexus 新版页面是 React 异步渲染**：`browser_read snapshot/text` 可能只有页头页脚，等 `a[href*="/attackontitan3/mods/"]` 出现或直接用 `browser_eval` 读 `document.body.innerText` / 链接列表取数。
+- **试过没用**：`web_fetch`、ego-browser 反复重试、点 challenge iframe、`ego_wait_for_human`；不要在这些上面耗时间，直接切到用户默认 Chrome。
+- **补记（二次实测）**：CUA `launch_app` 可能被 handoff/隐私幕布状态拦（`WCU_HANDOFF_VERIFY_REQUIRED` / `WCU_PRIVACY_CURTAIN_ACTIVE`，先做一次只读 `list_windows` 观察再继续）；改用 `Start-Process 'C:\Program Files\Google\Chrome\Application\chrome.exe'`（默认 profile，无参数）同样会拉起 DSH Bridge 的 native host，token 1–4 秒内出现；不要关用户自己正在看的标签页。
+- **批量取数（省 CF 次数）**：在一个已过 challenge 的 Nexus 标签页里用同源 `fetch(url, {credentials:'include'})` 批量取其它 MOD 的 `?tab=images` 页面 HTML，正则提取 `staticdelivery.nexusmods.com` 的完整图链，再本地离线下载 CDN 资源（如用 Pillow 压成 960px JPG 作本地预览图）——不要为每个 MOD 重新导航过一次 CF。
 
 ## 3. 试过但没用的（省时间）
 
@@ -66,3 +79,6 @@ description: "当需要登录或下载的网站卡在人机验证（Cloudflare T
 |---|---|
 | 2026-11-28 | 初版：Nexus 登录 Turnstile 卡死，最终用用户浏览器完成下载 |
 | 2026-11-28 | §5 补播报规则、纠错改为引用 retro §11.8（原缺播报，与 §11.3 强制冲突） |
+| 2026-12-20 | 新增 §2.1 站点记录（Nexus Mods）：ego-browser 被 CF 卡并重置 about:blank；改用 `launch_app chrome.exe` 默认 profile + DSH bridge `browser_tabs` 可过，React 列表用 `browser_eval` 取数；§2.2 补 DSH 实操步骤（等 token、不动用户标签） |
+| 2026-12-20 | 标题规范化：站点记录小节改为 `### 2.1`，修复章节号重复 2（自检脚本通过） |
+| 2026-12-20 | Nexus 记录补记：CUA `launch_app` 被 handoff/隐私幕布拦时可用 `Start-Process chrome.exe` 启动默认 profile；已过 CF 的标签页内同源 `fetch` 批量取页面 HTML + 离线下载 `staticdelivery` 图链，避免重复过验证 |

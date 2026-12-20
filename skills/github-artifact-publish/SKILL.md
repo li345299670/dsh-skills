@@ -11,7 +11,7 @@ description: "把本机工作区产物整理成 GitHub 私有仓库并发 Releas
 （文件数 21 / 43 / 38 / 11 / 6 / 39），3 个 Release 资产 2118 KB / 8724 KB / 506 KB，
 工作区 1.2 GB + 1.8 GB 的工程压到 0.6 MB / 1.6 MB 的仓库。
 
-## 判定 / 验证
+## 1. 判定 / 验证
 
 ```bash
 # 1) 归属：可疑压缩包/安装包先读署名，第三方（MIT 等）不能当自己的项目发布
@@ -32,7 +32,7 @@ curl -s -H "Authorization: Bearer $T" \
   | python -c "import sys,json;print(len([t for t in json.load(sys.stdin)['tree'] if t['type']=='blob']))"
 ```
 
-## 做法
+## 2. 做法
 
 1. **盘点**：列出每个顶层目录的体积/文件数，读 README、LICENSE、署名判断归属；第三方软件只能 fork 或引用。
 2. **选源**：同一产物有多份时选最完整的那个——安装目录（`%LOCALAPPDATA%\Programs\...`）常比 `backups/*.bak` 单文件全得多（带 README、模块拆分、tests、预览图）。
@@ -44,7 +44,7 @@ curl -s -H "Authorization: Bearer $T" \
 8. **发版**：Release 用 API 建 tag；资产用 Python `urllib.request` 上传（读 `Path.read_bytes()`）。
 9. **收尾**：逐库核对文件数/`private`/资产 `state=uploaded`，删掉本地 token 文件。
 
-## 反例
+## 3. 反例
 
 - 只给 `push` 加认证、`ls-remote` 裸跑：Windows 上弹出 `Username for 'https://github.com':`，被 MSYS 重定向成名为 `CON` 的文件写进每个仓库，同时"远端是否已有提交"的检查静默失效，最后以 non-fast-forward 的形式才暴露。
 - 用 POSIX 路径 `/d/...` 喂原生 curl 的 `--data-binary @file`：报 `error encountered when reading a file`，而同一脚本里的 JSON API 调用全部正常，很容易误判成权限问题。
@@ -52,14 +52,15 @@ curl -s -H "Authorization: Bearer $T" \
 - 按目录名猜属性：`engine/` 是 PyInstaller 产物，`engine-rs/` 才是源码。
 - 用 GitHub 插件的"提交文件"推二进制（图标/exe）：只能走文本通道，必须 git push 或 Release 资产。
 
-## 维护协议
+## 4. 维护协议
 
 - 触发：再次把本机产物发布到 GitHub 或其它托管；或发布流程里出现新的阻断（认证、体积、脱敏、发版）。
 - 规则：新坑先对照 `skillcraft-from-retro` §11.8 判断是否已覆盖；同类在本节扩写，不新建技能。
 - 边界：只管"从本机产物到远端仓库/Release"；git 日常操作、CI 配置不在此技能范围。
 
-## 变更记录
+## 5. 变更记录
 
 | 日期 | 变更 |
 |---|---|
 | 2026-11-28 | 初版：6 个仓库 + 3 个 Release 实测；收录 CON 文件、curl 路径、auto_init 合并、脱敏闭环、第三方判归属五条坑 |
+| 2026-12-20 | 标题规范化：补充连续章节号 1–5（全技能自检脚本通过，内容不变） |

@@ -1,6 +1,6 @@
 ---
 name: skillcraft-from-retro
-description: "每个项目或阶段结束后，把可复用的好经验（顺境经验：项目做完、有好方法可复用，区别于反复踩坑的难题型）沉淀成技能的流程与规范：素材取证、筛选矩阵（可复用性/验证强度/维护成本）、四类归档、分类与命名权威规范（skillcraft- 前缀）、7 步固化流程、分类台账、防无限增殖规则、模板与检查清单。触发词：总结一下经验、总结经验、复盘、沉淀经验、把经验写成技能、技能分类、技能更新播报、维护所有技能。遇到「同一问题反复触发、多次未解决」的难题型沉淀，改走 skillcraft-from-blockers。"
+description: "用户说「总结一下经验 / 总结经验 / 总结下经验 / 复盘 / 沉淀一下 / 把经验写进技能 / 更新技能 / 维护所有技能」时必须先加载本技能：把经验直接写进 ~/.dsh/skills 下的现有类型技能（没有同类才新建类型技能），不要只新建一份 xxx经验.md 文档。流程：素材取证、筛选矩阵（可复用性/验证强度/维护成本）、四类归档、分类与命名权威规范、7 步固化流程、分类台账、防无限增殖规则、模板与检查清单；顺境经验（项目做完、有好方法）走本技能，遇到「同一问题反复触发、多次未解决」的难题型沉淀改走 skillcraft-from-blockers。"
 ---
 
 # 项目复盘 → 沉淀成技能（Retro → Skill）
@@ -27,10 +27,14 @@ grep -l "Tauri\|Electron\|pywebview" ~/.dsh/skills/*/SKILL.md
 
 - 一个项目/里程碑交付后（安装包能跑、验收通过）；
 - 一次长任务收尾（>1 天、>20 次工具调用）；
-- 用户说"总结一下""沉淀成技能"；
+- 用户说"总结一下经验 / 总结经验 / 总结下经验 / 复盘 / 沉淀一下 / 把经验写进技能 / 更新技能"；
 - 复盘中发现了重复出现的模式（哪怕是好事，比如某个验证流程特别有效）。
 
-频率约束：**同一项目在一个阶段内最多做 1 次**，避免每次小改动都产技能。
+**硬性要求（2026-12-20）**：用户说「总结经验」时，**交付物是 `~/.dsh/skills` 下的技能文件更新**，不是在工作区新建一份 `xxx经验.md`。
+正确顺序：读本技能 → 查 `~/.dsh/skills` 里有没有同类类型技能（`ls ~/.dsh/skills`）→ 有就扩写它（必要时加 `reference/<项目>.md`）→ 更新 §7 台账与变更记录 → 按 §11.3 播报。
+**反例（已多次发生）**：只把核心要点整理成 `VAM资源下载经验.md` 之类的文档就交付，技能本身一字未改 —— 下次换会话依然调不到。
+
+频率约束：**同一项目在一个阶段内最多做 1 次**，避免每次小改动都产技能（手动触发不受此限，见 §11.2）。
 
 ## 2. 素材来源（没有证据不写）
 
@@ -94,6 +98,7 @@ DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描�
 2. **description 写"项目介绍"而不是"何时该用"** → 通篇项目背景/成绩，没有用户会说的词。**修法**：句首就是症状（「点了没反应」「托盘没图标」「打包太大」）+ 技术栈（Tauri/Godot/PCK），最后一句才是"含维护协议"这类元信息。
 3. **同类技能互相稀释** → 名里有重叠词（`dev-expert`/`dev-god`/`game-developer` 都命中"写代码"），模型会选通用那个。**修法**：类型技能只覆盖别人不覆盖的细分（桌面应用分发、Godot PCK），第一句就点明"不是通用编程"。
 4. **技能存在但没被加载** → frontmatter 坏了（`name` 非法、`description` 引号未转义）会被**静默丢弃**，目录里看不到就永远调不到。**修法**：改完必查技能目录里还在不在。
+5. **把经验写成工作区 md 文档而不是技能** → 模型把"总结经验"理解成"写一份总结文档"，于是新建 `VAM资源下载经验.md` 之类，技能文件一动不动；下次会话自然调不到。**修法**：`总结一下经验` 的交付物必须是技能文件更新；工作区文档最多当草稿，还要在文档里链接被更新的技能。
 
 判定方法：拿 5 句"用户真实会说的话"去对 description，命中 0 句就是写错了。
 
@@ -111,14 +116,16 @@ DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描�
 
 | 技能 | 分类 | 覆盖内容 | 最后更新 |
 |---|---|---|---|
-| `skillcraft-from-retro` | 技能工程 / meta | 复盘沉淀流程、命名规范、防增殖 | 2026-11-28 |
-| `skillcraft-from-blockers` | 技能工程 / meta | 难题固化流程、四问门槛 | 2026-11-27 |
-| `desktop-app-dev` | 类型：桌面应用开发 | Tauri/Electron/Godot/pywebview 选型、打包体积、启动与系统集成、部署交付；项目档案在 `reference/`（小蓝） | 2026-12-06 |
-| `mod-manager-dev` | 类型：MOD 管理器 | 资源格式解析（UE4SS/Godot PCK）、读写保存语义、同长度补丁、加载顺序冲突、完整性校验、启停 UI；项目档案在 `reference/`（ac8、Defilade） | 2026-12-06 |
+| `skillcraft-from-retro` | 技能工程 / meta | 复盘沉淀流程、命名规范、防增殖、路由反模式（为什么调用不到） | 2026-12-20 |
+| `skillcraft-from-blockers` | 技能工程 / meta | 难题固化流程、四问门槛 | 2026-12-20 |
+| `desktop-app-dev` | 类型：桌面应用开发 | Tauri/Electron/Godot/pywebview 选型、打包体积、Tauri 2 `custom-protocol`/前端嵌入、PyInstaller 侧车、构建失败门禁与部署校验、启动与系统集成、部署交付、`[hidden]` 遮罩与视图切换、收尾清理中间文件（下载原包/沙箱/截图）；项目档案在 `reference/`（小蓝） | 2026-12-20 |
+| `mod-manager-dev` | 类型：MOD 与资源库管理器 | 资源格式解析（UE4SS/Godot PCK/VAR）、读写保存语义、同长度补丁、加载顺序冲突、完整性校验、批量一键启停/一键排序、预览图与灯箱、交付后可删下载件与运行必需物；链接型资源库按需启动接管/回滚、外部库根白名单与缩略图、Chromium IndexedDB 只读迁移、清理分析；项目档案在 `reference/`（ac8、Defilade、vam-manager、aot3-mod-manager） | 2026-12-20 |
 | `windows-desktop-app-permissions` | 平台排障 | Windows 权限/拦截类问题 | 2026-11-27 |
-| `web-human-verification` | 通用 web | 人机验证/Cloudflare 卡住时改用用户浏览器 | 2026-11-28 |
+| `web-human-verification` | 通用 web | 人机验证/Cloudflare 卡住时改用用户浏览器；站点记录：Nexus Mods 用默认 profile Chrome + DSH bridge 可过 CF（ego-browser 会被拦）；同源 fetch 批量取页面/图链 | 2026-12-20 |
 | `dsh-plugin-triage` | DSH 机制 / 运维 | 插件三类分诊、删留判据、删除残留清理、配置三铁律 | 2026-11-27 |
-| `github-artifact-publish` | 交付 / 运维 | 本机产物 → GitHub 仓库 + Release：判归属、选源、脱敏闭环、认证推送、资产上传 | 2026-11-28 |
+| `github-artifact-publish` | 交付 / 运维 | 本机产物 → GitHub 仓库 + Release：判归属、选源、脱敏闭环、认证推送、资产上传 | 2026-12-20 |
+| `game-cg-unlock` | 类型：游戏工具 | 解锁单机游戏 CG/画廊/回想/图库并导出有进度的全解锁存档：Unity/RPG Maker VX Ace/MV/Utage 的持久化 flag、入口条件、补丁核对；reference 含 NtrOffice、Fleeting Iris、Incubus、My Special Summer Vacation 2、Scars of Summer / After | 2026-12-20 |
+| `vam-resource-download` | 类型：游戏资源维护 | VaM 收藏作者资源更新：F95zone 合集解析、AddonPackage2 版本对比、MediaFire/PixelDrain 下载、VAR 校验、YYYYMMDD 日期归档、VaM 管理器与 VAMBOX 刷新 | 2026-12-20 |
 
 > **机器可读清单**：`~/.dsh/SKILLS-MANAGED.md` —— 任何会话讨论「技能管理」前先读它，
 > 受管范围以该文件为准；第三方技能只读、不主动提及。
@@ -164,6 +171,7 @@ DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描�
 ## 10. 交付前检查清单
 
 - [ ] 有素材证据（数字/命令/截图）
+- [ ] **交付物是技能文件更新**（不是只在工作区新建 `xxx经验.md`）
 - [ ] 已查重，选择"扩写"而非"新建"
 - [ ] 命名符合 §5，一个能力一个 slug
 - [ ] 写了反例与维护协议
@@ -210,3 +218,11 @@ DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描�
 | 2026-12-04 | §7 台账新增 `skillcraft-defilade-modmanager`（Defilade 汉化+MOD 管理器项目总账） |
 | 2026-12-04 | 新增 §0「开工前先查」：新项目先看同类项目技能与既有栈偏好，再定技术栈（Defilade 选型教训） |
 | 2026-12-06 | **按类型重构**：三个项目技能合并为 `desktop-app-dev`（项目正文移入 `reference/`）；§5 前缀表取消 `skillcraft-<project>`，新增 §5.1 路由反模式（为什么调用不到）；§8.2 改为「项目不建技能」 |
+| 2026-12-19 | §7 台账新增 `game-cg-unlock`（单机游戏 CG/画廊解锁类型技能，项目档案 reference/ntroffice.md） |
+| 2026-12-20 | `game-cg-unlock` 扩写：全解锁存档必交付、优先有进度的新存档/网上 100% 存档、补丁先核对再打；新增 RPG Maker MV/NW.js 与 Scars of Summer / After、My Special Summer Vacation 2 档案，§7 台账更新 |
+| 2026-12-20 | `web-human-verification` 补 Nexus Mods 实测：ego-browser 过不了 CF 并重置 about:blank；用 CUA 启动默认 profile Chrome 让 DSH Bridge 连上即可过，React 页面用 `browser_eval` 取数；§7 台账更新 |
+| 2026-12-20 | `mod-manager-dev` 扩写 §2.1–2.4（链接型资源库接管/回滚、新库根白名单与缩略图链路、Chromium IndexedDB 只读迁移、可验证清理）并新增 `reference/vam-manager.md`；`desktop-app-dev` 补 Tauri 2 `custom-protocol`/前端嵌入、PyInstaller 侧车、构建失败门禁与部署校验；§7 台账更新 |
+| 2026-12-20 | `mod-manager-dev` 新增 AOT3 项目：批量一键启停（依赖拓扑 + 统一 reconcile）、加载器开关文件共存、运行时生成物≠部署物、Steam 用 `steam://rungameid/<appid>` 启动并看 loader done 日志，新增 `reference/aot3-mod-manager.md`；`desktop-app-dev` 补 `[hidden]{display:none !important}`；`web-human-verification` 补 Start-Process 启动默认 profile Chrome 与同源 fetch 批量取图链；§7 台账更新 |
+| 2026-12-20 | 补“收尾清理中间文件”：`desktop-app-dev` §6 加多落盘位置枚举/可删与必留分类/删前后计数比对/selftest 依赖 ZIP 的 README 说明；`mod-manager-dev` §7 加下载原包可删 vs library payload/previews/state 必留；`reference/aot3-mod-manager.md` 增清理记录；§7 台账更新 |
+| 2026-12-20 | 新增 `vam-resource-download`：沉淀 VaM 收藏作者 F95zone 资源下载、版本比对、MediaFire/PixelDrain 取链、VAR 校验、按日期归档、双管理器刷新经验；§7 台账与 `SKILLS-MANAGED.md` 已同步 |
+| 2026-12-20 | **强化触发（修复"总结经验不触发、反而新建 md 文档"）**：description 首句改为「用户说…时必须先加载本技能 + 写进现有类型技能，不要只新建 xxx经验.md」；§1 加硬性要求与反例；§5.1 加反模式 5（写文档代替改技能）；§10 加交付物检查项；§7 台账更新 |

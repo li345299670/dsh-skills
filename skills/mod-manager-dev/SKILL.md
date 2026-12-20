@@ -1,6 +1,6 @@
 ---
 name: mod-manager-dev
-description: "游戏 MOD 管理器这类工具的通用经验：MOD 读写与保存语义、资源格式解析（UE4SS、Godot PCK 加解密与重建、Unity、zip 包）、参数型 MOD 与同长度补丁、加载顺序与冲突检测、完整性校验/反作弊绕过、启停列表与假脏状态、安装卸载与多版本兼容。当要做/维护一个 MOD 管理器、汉化补丁器、资源替换工具，或遇到「MOD 装上不生效」「改完游戏起不来」「保存后原文件坏了」「更新游戏后补丁失效」这类症状时使用；具体项目档案在 reference/。含维护协议与变更记录。"
+description: "游戏 MOD 与资源库管理器这类工具的通用经验：MOD 读写与保存语义、资源格式解析（UE4SS、Godot PCK 加解密与重建、Unity、zip 包/VAR）、参数型 MOD 与同长度补丁、加载顺序与冲突检测、完整性校验/反作弊绕过、启停列表与假脏状态、批量一键启用/禁用/排序（依赖拓扑 + 统一 reconcile）、预览图与灯箱、安装卸载与多版本兼容；链接型资源库按需启动的接管/回滚、外部管理器 Chromium IndexedDB 只读迁移、外部库根的白名单与缩略图预览、可验证的清理分析。当要做/维护一个 MOD 管理器、资源库/资源替换工具、汉化补丁器，或遇到「MOD 装上不生效」「改完游戏起不来」「保存后原文件坏了」「更新游戏后补丁失效」「缩略图全空白」「按需启动链接冲突」「一键启用后状态不一致」这类症状时使用；具体项目档案在 reference/。含维护协议与变更记录。"
 ---
 
 # 游戏 MOD 管理器开发（类型技能）
@@ -19,6 +19,11 @@ description: "游戏 MOD 管理器这类工具的通用经验：MOD 读写与保
 | 游戏更新后补丁全失效 | §3 偏移与版本绑定 |
 | 列表勾选状态错乱、改一个全变 | §6 UI 状态 |
 | 卸载后游戏仍异常 | §7 安装/卸载卫生 |
+| 缩略图/图片全空白、缓存目录不生成 | §2.2 新库根白名单 |
+| 想接管别的管理器的链接库做按需启动 / 要能一键还原 | §2.1 链接型资源库接管事务 |
+| 要导入别的管理器里的方案/合集/常用目录 | §2.3 外部客户端数据只读迁移 |
+| 一键启用报依赖错误 / 批量操作后状态不一致 | §4 批量启停（依赖拓扑 + 统一 reconcile） |
+| 启动游戏瞬间退出 / 加载器日志只到 early | §7 Steam 游戏启动 |
 
 ## 1. 先摸清资源格式（改之前必须做）
 
@@ -33,6 +38,32 @@ description: "游戏 MOD 管理器这类工具的通用经验：MOD 读写与保
 - **不覆盖用户原文件**：MOD 管理器应生成"补丁副本"或独立工作目录，原包只读；
 - 保存后立刻做一次校验和比对：只有目标区段变化，其余区段哈希必须不变。
 
+### 2.1 链接型资源库的接管与回滚（多管理器共存）
+
+- **先分清真库和链接视图**：真库（如 VaM 的 `AddonPackage2`，9,154 包）是唯一需要扫描的目录；按需启动生成的 `link-packages`/`link-folders`/`_vam_manager_active`/`_vambox_link-packages-backup-*` 都是派生视图，扫描时跳过，否则重复计数和假问题。索引清理也要清掉跳过路径的旧物理行。
+- **接管前检查**：目标游戏/原管理器进程运行中直接拒绝；源包在索引里任一不存在就整体失败、**不触碰现有链接**（先解析完所有 source 并校验文件存在，再动目录）。
+- **可逆事务顺序**：首次把原链接目录整体重命名到同父目录下的备份（如 `_vambox_link-packages-backup-<epoch_ms>`）；清空/重建自己的活动目录并建链接（同卷优先硬链接，失败退回符号链接；硬链接若失败或跨卷可回退）；状态文件记录备份路径、活动目录和每个包的 source→target 映射。再次应用只重建活动目录，保留首次备份，不累加。
+- **还原校验**：确认目标原链接目录不存在，不覆盖；确认备份路径在同一父目录且带预期前缀；删除活动目录、把备份重命名回原名、删除状态文件。还原后核对原始条目数量与名单逐项一致（实测 2,838 条一致），不能只看“命令没报错”。
+- **前提与限制**：只接管对应链接目录（不要顺带改真库）；`link-folders/junction` 不在这套接管内，UI/文档要明说；应用后若要回原管理器，先还原或接受原管理器的再生成行为。
+
+### 2.2 新库根目录白名单与缩略图/图片链路
+
+- 接入新布局（例如 vambox 的真库在 `<vam_root>/AddonPackage2` 而不是 `AddonPackages`）后，**所有按允许根目录解析索引路径的命令**都要把新库根 canonicalize 后加入白名单（缩略图、包内图片、图库、清理等共用 `package_file_path` 的链路会一起坏）。
+- **典型静默失败**：白名单漏根时 `resolve_package_candidates` 把路径全部过滤，缩略图批量命令返回 `cached:false/path:null`（无 error），前端静默显示占位图标，`thumbnails-v10` 缓存目录根本不生成。排查顺序：缓存目录是否存在 → 用真实 package id 看命令返回是否 null → 检查路径白名单/规范化根 → 再查图片格式/CSS/asset URL。
+- **验证要看到图**：修复后真实重启应用，等待冷提取，确认缓存目录生成了 jpg 和 manifest，并截图确认 UI 卡片显示真实封面；有些近期包本身没有内嵌封面（纯元数据小包）会继续占位，属正常，不要误判为修复失败。
+- **服饰/子目录图片预览**：按包 + 目录归组后，用独立 Tauri 命令按需从 VAR 读取该目录首张图片（校验图片扩展名、条目为文件且限制大小，如 ≤32MB）写入同一个 `PreviewCache`（逻辑键 `clothing:<package_id>:<dir>`）；前端 4 并发、76×76 缩略图、失败或无图回退图标。仅写缓存，不改库文件。
+
+### 2.3 外部客户端数据只读迁移（Chromium IndexedDB 等）
+
+- Electron/Chromium 的 IndexedDB LevelDB 不要用 classic-level 直接打开（comparator `idb_cmp1` 与 `leveldb.BytewiseComparator` 不匹配）；把 `*.leveldb` 和同名 `.blob` 目录复制到临时目录快照，再用 `ccl_chromium_reader` 的 `WrappedIndexDB` 解析；同一业务 id 常有多条历史，取 `ldb_seq_no` 最大的一条。绝不写回源管理器，不输出 `userToken` 等敏感字段。
+- 源里有哪些表/多少记录先枚举再导入：方案（保留原 ID/名称/包集合）、合集（动态规则 `ruleJson` 只映射本地已支持的字段，如 rating→本地 4 星及以上、metaCreatedWithin→最近 30 天；不认识的保持空手动合集并说明）、常用文件夹、当前选中项等；导入前给出匹配数/未匹配样例/预设未迁移数，不要静默丢数据。
+- Python 解析不要要求用户装 Python：PyInstaller `--onefile` 打包成侧车 exe 放主程序同目录，Rust Tauri 命令隐藏调用并读 JSON stdout；记得 `--collect-submodules ccl_chromium_reader`、`--hidden-import zstd --hidden-import Brotli --hidden-import ccl_simplesnappy`。大 JSON 导入走剪贴板备份/确认，旧方案可导出 JSON 保留。
+
+### 2.4 可验证的清理分析与可逆动作
+
+- 重复判定先用能拿到的稳定属性：`.vmb` 只按文件名集合会误报（97 组/280 包），升级为 **文件名+文件大小集合** 后收敛到 87 组/258 包；明确标注这是“疑似”而非内容哈希，不要宣称完全等价。
+- 清理动作走已有回收站能力（如 `quick_delete_package(package_id, includeDependencies=false)`），二次确认并说明可还原；真实库验证阶段**只看按钮存在、不点击删除**，不要把真实用户包当测试数据。组内删除保留默认不递归依赖，避免误删被依赖的旧版本。
+
 ## 3. 参数型 MOD 与同长度补丁
 
 - 优先做**参数型**：只改数值/字符串常量，长度不变 → 不破坏偏移表；
@@ -45,6 +76,8 @@ description: "游戏 MOD 管理器这类工具的通用经验：MOD 读写与保
 - 显式定义优先级（后加载覆盖先加载 / 高优先级覆盖低）；列表里要能看出冲突；
 - 两个 MOD 改同一区段 = 冲突，要么合并、要么按优先级裁决并**在 UI 上标出来**；
 - 依赖关系（A 需要 B）在应用前检查，缺依赖直接拒绝。
+- **批量启停（一键启用/禁用）**：一键启用要按依赖拓扑排序后**逐项**判定——requires 未满足的跳过并报告（谁缺什么），全部更新完再统一 `reconcile()` 一次；不要一口气把所有 `enabled` 置 true：只要一个缺依赖，整体 reconcile 就抛错，会留下"全部标记启用但都没部署"的不一致。一键禁用相反：全部置 false 后 reconcile 一次即可。一键排序用同一拓扑序（依赖在前、同层按内置推荐优先级/当前优先级/id），把优先级重排成 10,20,30…；有已启用 MOD 时改完立即 reconcile。
+- **与加载器自带的开关/顺序文件共存**（如 `aot3mods\files\filemods.txt`）：管理器只重写自己管理的条目，保留框架/用户/其它工具写入的行；文件清空时把文件与空目录一起删掉。运行时生成的产物（框架按需构建出的文件 MOD）不属于部署集合，一键禁用/还原不应删除，界面/文档写明，彻底清理让用户删对应目录。
 
 ## 5. 完整性校验与反作弊
 
@@ -63,6 +96,8 @@ description: "游戏 MOD 管理器这类工具的通用经验：MOD 读写与保
 - 装到用户目录（`%LOCALAPPDATA%`），不写系统目录；
 - 卸载清：程序目录、生成的补丁副本、配置里注册的"已应用 MOD"记录；
 - 版本升级时保留用户 MOD 列表与配置，避免"升一次重配一遍"。
+- **Steam 游戏启动**："启动游戏"优先 `os.startfile("steam://rungameid/<appid>")`（与库里点开始一致）；直接 `Popen` 游戏 exe 会被 `SteamAPI_RestartAppIfNecessary` 转交 Steam 并让该进程退出——日志只到加载器 early 阶段，看起来像 mod 崩溃。验证 MOD 生效看加载器状态/日志是否到 done（如 `plugins done: N loaded, 0 failed`、`phase: done`），而不是看进程是否存在。本机要确认 Steam 在运行（`tasklist` 查 steam.exe）再走 steam 协议。
+- **交付后可删的下载件 vs 运行必需物**：导入后的 MOD ZIP 原包（用户 `Downloads` 的浏览器原始下载 + 项目内 `mod_zips/` 副本，含未用上的 standalone）是冗余，可按用户要求删除；但 `%LOCALAPPDATA%\<App>\library` 的 payload（导入/启停/校验/回滚的数据源）、`web/previews` 预览图、`state.json`/`config.json`/`backups` 不是下载件，不能删。清理前记录 library MOD 数、启用数、`deployed` 数，清理后比对不变（AOT3 实测 13 / 2 / 3250 不变）；自测依赖 ZIP 时在 README 说明重跑前重新下载（`AOT3MM_ZIP_DIR`）。只删自己的下载件，不碰用户 Downloads 里其它文件或别的任务产物。
 
 ## 8. 验证顺序（每次改完必跑）
 
@@ -78,6 +113,9 @@ description: "游戏 MOD 管理器这类工具的通用经验：MOD 读写与保
 - 长度变了不重算偏移表，靠"能启动"当验证；
 - 覆盖原包不备份，用户回不去；
 - 用"游戏能开"代替"包结构正确"的判断。
+- 接管链接型资源库时只改 `link-packages` 视图却不备份，或先动目录再解析包导致缺包也不可回滚；还原后不核对原条目名单。
+- 接入新库根后只验证“命令没报错/返回 null 正常”，不查缩略图缓存目录和真实界面；白名单漏根会让所有缩略图静默空白。
+- 用纯文件名判断重复变形，误报高；把“可还原的回收站动作”直接当成永久删除验证。
 
 ## 10. 项目档案（`reference/`，按需读）
 
@@ -85,6 +123,8 @@ description: "游戏 MOD 管理器这类工具的通用经验：MOD 读写与保
 |---|---|---|
 | `reference/ac8-modmanager.md` | ACE COMBAT 8 MOD 管理器 | Tauri + Rust 引擎、UE4SS MOD 读写/保存语义、逐字节差分移植 |
 | `reference/defilade-modmanager.md` | Defilade Demo 汉化 + MOD 管理器 | Godot 4.7 三层加密 PCK、.gdc 常量改写、参数型补丁、主题换肤 |
+| `reference/vam-manager.md` | VaM 管理器（vambox 1.2.2 对等免费替代） | 基于 MIT VAM Library 0.1.4、vambox AddonPackage2+link-packages 接管/还原、Chromium IndexedDB 侧车迁移、缩略图根白名单、形态/服饰分析、最终构建数据 |
+| `reference/aot3-mod-manager.md` | AOT3 MOD 管理器（《进击的巨人3》/ Attack on Titan 3） | Python 标准库 HTTP + 原生 Web 前端 + pywebview + PyInstaller 单文件 exe；13 个推荐 MOD 的识别/落位 recipe、AOT3 Mod Loader 插件与文件 MOD 约定、依赖拓扑批量启停/一键排序、预览图与灯箱、深度校验、实测加载日志 |
 
 > 档案只放项目事实；跨项目可复用的判据要提炼回 §1–§8。
 
@@ -99,4 +139,7 @@ description: "游戏 MOD 管理器这类工具的通用经验：MOD 读写与保
 | 日期 | 变更 |
 |---|---|
 | 2026-12-06 | 新建：按"项目类型"合并 MOD 管理器类经验（ac8 + Defilade 两个项目档案移入 reference/） |
+| 2026-12-20 | 扩写：新增 §2.1 链接型资源库接管/回滚、§2.2 新库根白名单与缩略图链路、§2.3 外部客户端只读迁移、§2.4 清理分析；新增 `reference/vam-manager.md`（VaM 管理器项目档案），description 补齐 VAR/缩略图/按需启动触发词 |
+| 2026-12-20 | 新增 AOT3 项目：§4 补批量启停（依赖拓扑逐项判定 + 统一 reconcile）、加载器开关文件共存与"运行时生成物≠部署物"；§7 补 Steam 游戏用 `steam://rungameid/<appid>` 启动、看加载器 done 日志验证；§0 分诊表补两行；新增 `reference/aot3-mod-manager.md`；description 补一键启用/预览图/灯箱触发词 |
+| 2026-12-20 | §7 补「交付后可删的下载件 vs 运行必需物」：MOD ZIP 原包（Downloads + 项目副本）可删，library payload / previews / state / backups 必留；删前后比对 library/启用/deployed 计数；selftest 依赖 ZIP 时 README 说明 |
 - **打包性能**：位置相关加密下用「保持布局 + 就地补丁」，3.9GB 包 19s → 2.6s（详见 reference/defilade-modmanager.md §8）
