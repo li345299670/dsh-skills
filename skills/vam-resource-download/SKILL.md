@@ -1,6 +1,6 @@
 ---
 name: vam-resource-download
-description: "从 F95zone 作者合集更新 Virt-A-Mate（VaM）资源时使用：按 Chrome VAM 收藏夹与 .fav 收藏作者交集筛选，扫描 AddonPackage2 对比版本，解析并下载 MediaFire/PixelDrain 链接，校验 VAR、按 YYYYMMDD 日期归档，再用 VaM 管理器和 VAMBOX 刷新。含 F95zone /dl 等待规则、hCaptcha 跳过、MediaFire 分页和文件名解析坑。"
+description: "从 F95zone 作者合集或 VaM Hub 更新/归档 Virt-A-Mate（VaM）资源时使用：按收藏作者交集、AddonPackage2 严格基名+版本比对、MediaFire/PixelDrain/MEGA 下载、VAR 校验、按 YYYYMMDD 归档、管理器/VAMBOX 刷新；含 F95zone NoneCap hCaptcha、MEGA 根 handle、VaM Hub getResources 的 username 作者过滤/服务端分页、getResourceDetail 预览字段、关注作者定向更新与一键更新接口。"
 ---
 
 # VaM 收藏作者资源下载
@@ -69,8 +69,11 @@ description: "从 F95zone 作者合集更新 Virt-A-Mate（VaM）资源时使用
    - MEGA：
      - 文件夹 API 需要 `&n=<folderId>`；
      - 可列目录和解密文件名，但下载可能遇到 `509 Bandwidth Limit Exceeded`，作为备用源。
+     - 实测 MEGA `g` 请求的 `n` 必须是共享根文件夹 handle（不是子节点 `p`，否则返回 -9）；先下到 E: 同卷 `.part` 再 `os.replace`，D:→E: 跨卷替换会 WinError 17；大文件串行/低并发并重试。
+   - **hCaptcha（2026-12-20 实测）**：F95zone `/dl/` 的“Just a quick check”是 hCaptcha。在用户默认 Chrome 安装 **NoneCap — hCaptcha Auto Solver** 扩展（CWS，100 次/天免费，需 debugger 权限）；扩展会自动点选并通过 hCaptcha。AI 轮询页面 `textarea[name="h-captcha-response"]` / `g-recaptcha-response` 的 value 非空后，点击页面自己的 `Continue to <host>` 按钮，再记录跳转目标。不要用 Buster（只支持 reCAPTCHA 音频）；NopeCHA 已停用 hCaptcha（2026-10-02 报告）。
+   - **F95 网络不可达时**（直连超时或代理 TLS 握手失败）：NoneCap 也帮不上忙——先检查 `https://f95zone.to/` 能否打开；代理 12450/7897 可能只是本地端口在听但上游失效。不要误判为验证码问题；停止重试，记录剩余链接。
 5. **筛选与下载**
-   - 只下载本地缺失或本地版本更低的文件。
+   - 只下载本地缺失或本地版本更低的文件；**比较时必须扫描真实库 `AddonPackage2`，按 `^(.*)\.(\d+)\.var$` 的基名（小写）+ 版本严格判断；本地已有同版本或更高版本一律跳过**。可用 VaM 管理器「下载比对」页（候选目录 vs 真实库）或脚本 `compare_package_directory` 做候选目录比对，状态区分 missing/upgrade/current/higher，重复候选折叠。
    - 优先级：收藏数高/用户点名的作者（如 VAMSOY）、更新日期新、单文件收益高。
    - 下载前再查目标是否存在；先写 `.part`，校验字节数后改名。
    - 总量统计必须在预算内；本次上限 100GB，实际 328 个文件约 10.43GB。
@@ -93,6 +96,24 @@ description: "从 F95zone 作者合集更新 Virt-A-Mate（VaM）资源时使用
    - 删除暂存目录、测试下载、解包测试目录、浏览器临时 JSON、临时截图。
    - 保留最终 VAR、报告、清单。
 
+## 目录比对与缺失依赖补全
+
+- **严格比对**：先扫真实库 `AddonPackage2` 得 `base→最高版本`；再扫候选目录，按 base 保留最高候选，状态为 missing（本地无）/upgrade（候选更高）/current（相等）/higher（本地更高）；只有 missing/upgrade 进下载清单。管理器端已有「下载比对」页与 `compare_package_directory`，脚本端在下载前再查一次本地版本。
+- **VaM Hub 补缺失依赖**：`citizenx/api.php` 的 `getResourceDetail` 用 `package_name=<Creator.Package>.latest`；不要相信 `candidate` 首项，遍历 `hubFiles` 只接受 basename 完全一致且版本≥required 的 `.var`。下载 `/resources/<id>/download?file=<id>` 必须带 `Cookie: vamhubconsent=yes`（requests 用 `trust_env=False`），否则会拿到 HTML 同意页并 ZIP 校验失败。补完校验字节+ZIP，归档到日期目录后重扫统计下降；剩余缺口按 Hub 无精确文件/作者下架说明，不伪造满足。
+
+## VaM Hub 浏览 / 关注作者 / 更新列表接口（2026-12-20 实测）
+
+- **列表请求**：`citizenx/api.php` → `{"source":"VaM","action":"getResources","latest_image":"Y","page":N}`，可加：
+  - `username`：**精确作者过滤**（实测只返回该作者资源）；`author` 字段会被忽略，`search` 也不会按用户名命中。
+  - `category`：`Free` / `Paid`（服务端有效；免费实测 24,130 条 / 1,006 页）。
+  - `type`：如 `Scenes`；`search`：资源标题搜索。
+  - 分页返回 `pagination.{perpage,total_found,total_pages}`；默认 `perpage=24`。
+- **分页反例**：先抓固定 8 页再本地聚合/分页，会把总页数截成很少（如 96/页时只显示 2 页）。必须用服务端真实总数；当 UI 每页数量 ≠ 24 时，按目标区间换算需要抓的服务端页窗口（页大小 ≤100，最多约 5 个服务端页/次）。
+- **详情请求**：`{"action":"getResourceDetail","package_name":"Creator.Name.latest"}` 返回 `type`、`title`、`image_url`、`username`、`hubFiles`、`version_string` 等，可用于更新卡片（预览图 + 场景/类型分类 + 版本）。
+- **关注作者更新**：对每个启用的作者调用 `getResources` + `username`，拉完该作者全部页（或按上限截断并标记 partial），再按 `hubFiles` 的 basename 解析 `Creator.Name.version.var`，与本地 `AddonPackage2` 中同名族最高版本对比 → 未拥有 / 可更新 / 已拥有 / 无下载源。
+- **性能判据**：逐包族调用 `getResourceDetail` 是 N+1（实测 9,629 个包族即使并发 32 也需数分钟）。优先按作者/批量列表 + 缓存 + 进度；超时/取消要可用，否则 UI 会被误认为卡死。
+- **管理器关注作者数据与交接**：`%APPDATA%\com.vamlibrary.app\vamlibrary.db` 的 `watched_authors`（NOCASE、favorite_count、sort_order、检查统计）；默认排序/仅前10启用、`resource_id` 详情双层 JSON 解析、完整操作清单与代码位置见 `reference/watched-authors-hub-update.md`（其他 agent 按此文档执行按作者更新）。
+
 ## 坑与反例
 
 - 用粗正则从压缩后的整段文字抓 `.var`，会把带空格、`&`、撇号的作者名截断。
@@ -102,7 +123,10 @@ description: "从 F95zone 作者合集更新 Virt-A-Mate（VaM）资源时使用
 - 下载后只用“文件存在”判断成功，不校验字节数和 ZIP 结构，会留下 HTML 错误页或截断文件。
 - 新文件直接扔在库根目录，破坏用户按日归档的习惯。
 - 在 VAMBOX 是管理员实例时强行用普通权限自动化点击，会被 Windows 拒绝。
-- 为了过 hCaptcha 反复重试，浪费时间且可能触发更严格限制；按用户指示跳过。
+- 为了过 hCaptcha 反复重试，浪费时间且可能触发更严格限制；按用户指示跳过。现在优先用 NoneCap 扩展自动通过（见上），只有 F95 页面打不开时才先修网络。
+- **只看 AddonPackages 链接视图做去重/比对**：vambox 布局里真实库是 `AddonPackage2`，链接视图可能只有部分活动包且是符号链接；管理器去重页默认目录也必须用 `InstallContext.dedupRoot`（存在 AddonPackage2 时指向真实库），否则会漏检/重复下载。
+- **把 F95 页面打不开当成人机验证失败**：若 `browser_read info` 是 “Page could not be loaded / ERR_CONNECTION_CLOSED”，先修网络/代理，不是验证码；扩展无法在未加载页面工作。
+- **固定抓前 8 页再本地分页**：UI 每页 96 时会把 46,503 条资源截成 2 页；改用服务端 `total_found/total_pages` 与目标页窗口。按作者过滤也别用 `author`/`search`，必须用 `username`。
 
 ## 维护协议
 
@@ -115,3 +139,6 @@ description: "从 F95zone 作者合集更新 Virt-A-Mate（VaM）资源时使用
 | 日期 | 变更 |
 |---|---|
 | 2026-12-20 | 新建：从 20261220 VaM 收藏作者更新任务总结出作者交集、版本比较、F95zone 解析、MediaFire/PixelDrain 下载、校验、日期归档、VaM 管理器/VAMBOX 刷新流程 |
+| 2026-12-20 | 补：AddonPackage2 严格基名+版本比对/候选目录比对；MEGA 根 handle 与同卷替换；NoneCap 自动 hCaptcha + 页面 Continue 点击；F95 网络不可达判定；Hub 缺失依赖精确匹配与 consent cookie |
+| 2026-12-20 | 补 VaM Hub 浏览/关注作者/更新列表接口：`getResources` 的 `username` 精确作者过滤、`category` 服务端过滤、`pagination` 真实分页与页窗口换算；`getResourceDetail` 的 type/title/image_url；逐包族 N+1 性能判据 |
+| 2026-12-21 | 新增 `reference/watched-authors-hub-update.md` 交接文档：watched_authors 表结构/默认前10/排序、Hub resource_id 双层 JSON、全页拉取、版本比较、状态与一键入队流程、代码命令与保护边界；SKILL.md 加指针 |

@@ -31,6 +31,10 @@ Select-String -Path "$env:USERPROFILE\AppData\LocalLow\<Company>\<Product>\*" -P
 - RPG Maker MV（NW.js）：存档是 `LZString.compressToBase64(JsonEx.stringify(data))` 的 `*.rpgsave`；存档目录通常是游戏根下的 `save/` 或 `www/save/`（`StorageManager.localFileDirectoryPath()` = `process.mainModule` 所在目录 + `save/`，以实际存在 `config.rpgsave` 的目录为准）。MV 1.6 的 JsonEx 用 `{'@c':id,'@a':[...]}` 表示数组/对象引用，读 `_data['@a']`/`switches['@a']` 才是实际内容。许多 repack 自带 `全回想存档\<游戏名> save\` 文件夹（含 `file1/file2/global/config/common/achievements/AnotherNewGameMk2.rpgsave`），直接复制到存档目录即可得到有进度的全回想存档；`common.rpgsave`（UTA_CommonSave）保存全局场景开关。
 - 补丁判断：先确认“需不需要打”再动手——把官方补丁安装器解包（Setup Factory 9 可用 `sfextract`），补丁内文件与游戏内文件逐个 SHA256 比对；全部一致 = 已打，不要重打。不要只看标题里的版本号（补丁版本和游戏显示版本可能不同）；Setup Factory 8 安装器的 `sfextract` 解析器可能出错。安装器在游戏运行中常会失败（例如退出码 5），打补丁前先确认游戏已关闭。
 - RPG Maker MV 的回想房间：可由 `AnotherNewGame` 插件在标题菜单添加（名称如“回想房间/回想部屋”），显示开关在 `www\save\AnotherNewGame.rpgsave`（`{"visible":true,"enable":true,"newGameHidden":false}`）；回想条目的解锁条件写在目标地图事件页的 `conditions.switch1Valid/switch2Valid`，这些开关多由 `UTA_CommonSave` 存入 `common.rpgsave` 的 `gameSwitches`，读档/新游戏时自动应用。提取目标地图所有页条件用到的开关号并写入 common 即全回想。
+- Electron 自制引擎（如 SPITE）：先解包 `resources\app.asar`（`npx @electron/asar extract`）看主进程 `dist-electron` 的存档服务；用户数据常在 `%APPDATA%\<公司>\<游戏>\saves` 或 `%APPDATA%\<游戏>`。画廊解锁常由渲染器的 profile/本地存储控制：搜 `gallery_unlocked_scenes`、`gallery_unlock_all_override`、`at0`、`unlock` 等符号，用 profile.cfg（JSON）写入全部场景 id；不要把“浏览器缓存目录”误当存档。
+- Electron+Cocos2d-JS（如 Village Rhapsody）：游戏代码在 `resources\app\game\assets\main\index.*.js`，存档可能在游戏目录 `data\villagedb_<Steam账号ID>.qt`；文件名 ID 来自主进程 `greenworks.getUserId`，等于 SteamID64 - 76561197960265728（accountID），不是当前登录用户名。存 `AppData\Roaming\<electron userData>` 的 localStorage 镜像；删掉用户目录后游戏会回退读取 qt。装全 CG 存档时按本机 accountID 改名，JSON 内可查 `unlockCgList`。
+- Unity IL2CPP 游戏：`GameAssembly.dll` + `il2cpp_data\Metadata\global-metadata.dat` 可用字符串检索发现存档/解锁文件名（如 `SaveData/sys/AllCgUnlocked.txx`、`CheckAllCgUnlocked`）；Addressables 的 `config_assets_*.bundle` 里常有 `GameVersionConfig` MonoBehaviour，可用 UnityPy 直接读出 `devLicense/cgUnlocked/cgUnlockedPath/isCreateCgUnlocked` 等字段，写对应标记文件即可全解锁。Naninovel 项目的 `GlobalSave.nson` 只是全局设置，不是画廊解锁数据。
+- Unity PlayerPrefs 注册表：画廊解锁也可能在 `HKCU\Software\<Company>\<Product>`（不是 LocalLow）；值名 `<key>_h<hash>`，hash 为 djb2-xor（`h=5381; h=(h*33)^ord(c)`，ASCII 键已验证）。非 ASCII 键会因系统代码页变成乱码（CP936/CP950 各一套），同一逻辑键在不同 locale 的 .reg 里 hash 相同但前缀不同；**优先用同 locale 的现成 .reg**，不要拿别的代码页的 .reg 或按显示名硬改。V-Lover 的 25 个 CG 全在注册表，`Saves\save*.save` 只是进度。
 - RPG Maker MV（NW.js）：存档是 `LZString.compressToBase64(JsonEx.stringify(data))` 的 `*.rpgsave`；存档目录通常是游戏根下的 `save/` 或 `www/save/`（`StorageManager.localFileDirectoryPath()` = `process.mainModule` 所在目录 + `save/`，以实际存在 `config.rpgsave` 的目录为准）。MV 1.6 的 JsonEx 用 `{'@c':id,'@a':[...]}` 表示数组/对象引用，读 `_data['@a']`/`switches['@a']` 才是实际内容。许多 repack 自带 `全回想存档\<游戏名> save\` 文件夹（含 `file1/file2/global/config/common/achievements/AnotherNewGameMk2.rpgsave`），直接复制到存档目录即可得到有进度的全回想存档；`common.rpgsave`（UTA_CommonSave）保存全局场景开关。
 
 ## 2. 做法
@@ -79,7 +83,7 @@ Select-String -Path "$env:USERPROFILE\AppData\LocalLow\<Company>\<Product>\*" -P
 
 - 触发：解锁 CG 任务完成后、发现新的持久化/解锁机制、或旧结论被推翻。
 - 规则：新增游戏事实写进 `reference/<game>.md`；共通的定位/验证判据回写本文件；遵守 skillcraft-from-retro 的命名与防增殖规范。
-- 项目档案：`reference/ntroffice.md`（Unity/NtrOffice 37 个 flag，全解锁状态在 option.txt）；`reference/fleeting-iris.md`（RPG Maker VX Ace/Fleeting Iris 的 v2.01 补丁、258 个开关、入口开关 84 与导出存档路径）；`reference/incubus.md`（Utage/Incubus 的 system 存档格式与 175 个标签）；`reference/my-special-summer-vacation-2.md`（RPG Maker MV/NW.js：www/save 与全回想存档安装）；`reference/scars-of-summer.md`（RPG Maker MV 的 Scars of Summer / After：回想房间 AnotherNewGame、common 开关解锁、补丁版本核对）。
+- 项目档案：`reference/ntroffice.md`（Unity/NtrOffice 37 个 flag，全解锁状态在 option.txt）；`reference/fleeting-iris.md`（RPG Maker VX Ace/Fleeting Iris 的 v2.01 补丁、258 个开关、入口开关 84 与导出存档路径）；`reference/incubus.md`（Utage/Incubus 的 system 存档格式与 175 个标签）；`reference/my-special-summer-vacation-2.md`（RPG Maker MV/NW.js：www/save 与全回想存档安装）；`reference/scars-of-summer.md`（RPG Maker MV 的 Scars of Summer / After：回想房间 AnotherNewGame、common 开关解锁、补丁版本核对）；`reference/spite.md`（Electron/SPITE：app.asar、profile.cfg 的 gallery_unlocked_scenes 与 32 个场景 id）；`reference/my-summer-vacation.md`（大叔的暑假：AnotherNewGame 多条目、Map16 全开放 NPC、273 开关存档）；`reference/electronic-store.md`（Unity IL2CPP：AllCgUnlocked.txx 标记 + 2DFan ES3 存档）；`reference/v-lover.md`（Unity PlayerPrefs：HKCU 注册表 25 个 CG 键 + Saves 进度）；`reference/cosplayer-wife.md`（Unity Mono/Naninovel：SaveDatas\\SystemData.dat + 7 个进度档）；`reference/village-rhapsody.md`（Electron+Cocos：data\\villagedb_<Steam accountID>.qt 与 unlockCgList）。
 
 ## 6. 变更记录
 
@@ -94,3 +98,10 @@ Select-String -Path "$env:USERPROFILE\AppData\LocalLow\<Company>\<Product>\*" -P
 | 2026-12-19 | 补充 RPG Maker MV/NW.js 路径：`.rpgsave` 的 LZString 编码与 `@a` 数组结构、`www/save` 目录、repack 自带 `全回想存档` 文件夹；新增 reference/my-special-summer-vacation-2.md |
 | 2026-12-20 | 补充补丁核对方法与 Scars of Summer / After 档案：AnotherNewGame 回想房间 + UTA_CommonSave 共享开关解锁；Scars 补丁逐文件哈希一致无需重打，After 用户确认已打；新增 reference/scars-of-summer.md |
 | 2026-12-20 | 标题规范化：补充连续章节号 1–6（全技能自检脚本通过，内容不变） |
+| 2026-12-20 | 补充 Electron 自制引擎路径：app.asar 解包、profile.cfg 的 gallery_unlocked_scenes、localStorage gallery_unlock_all_override；新增 reference/spite.md |
+| 2026-12-20 | 补充 My Summer Vacation（大叔的暑假）：AnotherNewGame 多条目 map16、Map16 全开放 NPC 的开关区间、原版全開放存档安装（273/273 开关）；新增 reference/my-summer-vacation.md |
+| 2026-12-20 | 补充 Unity IL2CPP 路径：metadata 字符串找 AllCgUnlocked.txx、UnityPy 读 GameVersionConfig、写 cgUnlocked 标记；新增 reference/electronic-store.md |
+| 2026-12-20 | 补充 Unity PlayerPrefs 注册表路径（HKCU、`_h` hash、locale 乱码）；V-Lover 25 个 CG 键 + Thekuzuguy Saves；新增 reference/v-lover.md |
+| 2026-12-20 | NtrOffice 补齐进度存档：option.txt 合并 v260728 与旧版 flag 共 41 个全 true，并装入 2DFan 35842 的 5 个 Story 存档；更新 reference/ntroffice.md |
+| 2026-12-20 | 新增 Cosplayer 妻（Unity Mono/Naninovel）：SaveDatas SystemData.dat + SaveData_1..7，2DFan 40272 动态剧情全存档；新增 reference/cosplayer-wife.md |
+| 2026-12-20 | 新增 Village Rhapsody（Electron+Cocos）：data\\villagedb_<Steam accountID>.qt，unlockCgList 20 项，按本机 accountID 361267991 改名安装；新增 reference/village-rhapsody.md |

@@ -63,3 +63,24 @@
 - `<workspace>\life1\VaMManager\docs\screenshot-*.png`（vambox-import、common-folders、collections、collections-dynamic、on-demand、vambox-plan-active、morph、clothing、full-library）。
 - 构建/测试日志在 `<workspace>\life1\vambox_analysis\cargo_*.log`、`npm_build*.log`；真实库导出/快照在 `link_packages_before_test.txt` 等。
 - 最终 exe：30,722,560 字节；最后新增服饰预览与缩略图根修复，已部署并启动运行验证。
+
+## 9. 2026-12-20 第二轮：VAMBOX 1.2.2 对等改造与后续修复（覆盖上文旧描述）
+
+> 以下为本轮实际完成/部署的状态；与上文冲突处（如 `_vam_manager_active`、合集仅 localStorage、未做 `link-folders`）以本节为准，旧文仅保留历史。
+
+- **最终交付**：源码 `<workspace>\life1\VaMManager`；部署 `%LOCALAPPDATA%\Programs\VAMLibrary\vam-library.exe` 约 **29,376,000 字节**（2026-12-20 深夜）；构建工作区 `<workspace>\wks1\vam-manager-build`；验收记录 `<workspace>\ws2\vambox-audit\final-acceptance.md`。
+- **关键构建教训**：曾长期用 `Copy-Item -LiteralPath "src-tauri\src\*"` 同步，通配符未展开，旧 exe 只含早期后端；改用 `robocopy /E` 并对比源/构建目录文件大小、确认新命令注册后才真正生效。每次改完必须 `BUILD_EXIT=0`，再停进程/复制/启动；Tauri `dist` 编译期嵌入，前端改完要重建壳。
+- **按需启动**：方案来源（folder/preset/collection/favorites）、分组 CRUD+筛选、已选持久化、`link-packages`/`depend`（split-depend 默认 false，开启后依赖进 depend）、`link-folders` junction、staging+备份+回滚、owner 校验还原、环境检查、自动检查失效引用、规则手动/自动模式+预览、活动方案徽标、添加 VAR（树+卡片+收藏/隐藏筛选+带上依赖）、添加预设/合集、vambox IndexedDB 读取与备份导入/导出（保留来源/分组/规则/依赖/已选）。
+- **依赖解析**：统一 `resolve_on_demand_plan`/`resolve_on_demand_preset`，exact/大小写不敏感/`.latest`/`.minN`、一层/递归、缺失不静默。
+- **其他页面**：收藏和隐藏（`package_preferences` 表）、包管理收藏/隐藏+标签筛选、包详情标签编辑、合集整体状态 DB 化（`app_collections_state`，vambox 导入同步）、库目录总览、游戏本体页（自定义 exe/args）、清理分类页、本地预设回收站+还原（`.trash\presets` sidecar 原始路径）、预设目录筛选/依赖解析/单条与批量加入方案、依赖缺失 CSV/复制、Hub 更新入队、自定义启动传入 `launch_vam_mode`。
+- **Hub 接口实测**：`getResources` 的 `username` 是精确作者过滤，`author` 无效、`search` 不搜作者；`category=Free/Paid` 服务端有效（免费 24,130 条 / 1,006 页）；分页返回 `perpage=24`。`getResourceDetail(package_name=Creator.Name.latest)` 返回 `type/title/image_url/username/hubFiles`。在线页曾固定抓前 8 页再本地分页导致 96/页时只显示 2 页；已用服务端真实总数 + 目标页窗口修复（实测 24,130 条 / 96 每页 = 1/252）。
+- **关注作者页**：`watched_authors` 表（NOCASE）+ 本地作者搜索勾选/手动添加/启停/移除；按 `username` 拉取启用的作者资源（最多 40 页，并发+去重），与本地 `creator.name` 最高版本比较，标未拥有/可更新/已拥有/无下载源；带预览图、场景/类型筛选、分页、全选未拥有、下载已选/一键下载未拥有（入下载队列，worker 自动开始）。实测 `ispinox` 191 条：未拥有 11、可更新 3、已拥有 77。
+- **一键更新资源页**：由表格改为预览卡片，显示 `本地 vN → Hub vM`、type/title/imageUrl、文件名/大小/状态；按全部/场景/其他+类型筛选、分页、全选、直接下载、下载已选/全部、全部/单条入队。`check_hub_updates` 并发 16→32、超时 25→15s；当前实现仍逐包族 `getResourceDetail`（9,629 包族耗时数分钟，待改为作者/批量+缓存+进度）。
+- **验证证据**：前端 `npm test` 196 pass/0 fail；同步完整后端后 Rust `cargo test --release --lib` 299 passed/0 failed/17 ignored；Tauri release 构建通过；UI 实测在线资源分页（24,130 / 252 页）、收藏和隐藏页（全部包 10,511）、按需启动页（环境正常）、库目录页、关注作者页（ispinox 191 条、预览图、按钮可用）、游戏本体默认实例修复。
+- **已知残余**：一键更新全量扫描慢（N+1）；VAR 批量多选/批量操作；预设缺失依赖在线自动下载；生成链接失败逐条弹窗/进度；结构化规则/路径粘贴；合集条目级归一化 DB；vambox IndexedDB 直接写回（当前用备份导入导出闭环）。
+
+## 10. 关注作者 / 定向更新（2026-12-21）
+
+- `watched_authors` 已加 `favorite_count/user_id/local_authors/last_checked_at/last_status/last_error/resource_count/unowned_count/update_count/sort_order`；96 行、收藏合计 529，默认排序 `sort_order` 为空时按 `favorite_count DESC, name NOCASE`，默认仅前 10 启用；支持拖动排序、全选、取消全选、恢复默认。
+- 前端 `WatchedAuthorsView`：启用作者 → `fetch_hub_author_resources`（`username` 精确、拉全部 `total_pages`）→ `fetch_hub_resource_details`（`resource_id`，响应需二次 JSON 解析）→ 按 hubFiles `.var` 基名/版本对比 `AddonPackage2` 最高版本 → 状态 unowned/update/owned/paid/nosource；类型 + 仅免费筛选，候选数量/总大小确认后入现有下载队列，入队前复查本地版本，不自动批量下载。
+- 交接文档（含表结构、Hub 接口、过滤/状态、下载、保护边界与命令）：`<workspace>\ws2\watched-authors-hub-update.md` 与类型技能 `vam-resource-download/reference/watched-authors-hub-update.md`。

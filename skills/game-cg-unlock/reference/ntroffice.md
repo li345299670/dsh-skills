@@ -22,6 +22,7 @@ T04A, T04B, T04C, T04D, T04E, T04F, L04A, L04B
 
 ## 全解锁存档包
 
-- 组成：只需修改后的 `option.txt`（37 个 `boolFlags` = true，含音量/语言等设置）；画廊/回想的解锁状态不依赖 `Story\save_*.txt`，所以无需改进度存档。
-- 导出副本：`<workspace>\life1\NtrOffice_全解锁存档\option.txt`；使用时复制回 `%USERPROFILE%\AppData\LocalLow\Orz\NtrOffice\option.txt`。
-- 验证：导出时 `boolFlags` 中 true 数量 37。
+- 组成：修改后的 `option.txt`（全部 `boolFlags` = true，含音量/语言等设置）+ `Story\save_*.txt` 进度存档。画廊/回想解锁本身只看 `option.txt`；进度存档来自 2DFan 35842（2025-05-17，`save_-01.txt`、`save_00`–`save_04`，3 条路线），当前 Steam build 18654406 = 2025-05-29。
+- 2026-12-20 补齐：用 2DFan 45150（v260728 全 CG 存档，38 个 flag）+ 35842 的 union，生成 41 个 boolFlags（37 个旧 flag + Gallery_NtrData2 + 3 个 B03-Train* 兼容项）全 true，保留本机音量/语言设置；`option.txt` 原 483 字节（7 个 false flag）备份为 `option.txt.bak-before-fullsave`。
+- 已装入 `%USERPROFILE%\AppData\LocalLow\Orz\NtrOffice\`：option.txt + Story 5 个 save；导出副本 `<workspace>\ws2\NtrOffice_全解锁存档\NtrOffice\`（option.txt + Story）。
+- 验证：安装后 option 41/41 true；Story 6 个文件存在。未启动实机验证。

@@ -1,6 +1,6 @@
 ---
 name: mod-manager-dev
-description: "游戏 MOD 与资源库管理器这类工具的通用经验：MOD 读写与保存语义、资源格式解析（UE4SS、Godot PCK 加解密与重建、Unity、zip 包/VAR）、参数型 MOD 与同长度补丁、加载顺序与冲突检测、完整性校验/反作弊绕过、启停列表与假脏状态、批量一键启用/禁用/排序（依赖拓扑 + 统一 reconcile）、预览图与灯箱、安装卸载与多版本兼容；链接型资源库按需启动的接管/回滚、外部管理器 Chromium IndexedDB 只读迁移、外部库根的白名单与缩略图预览、可验证的清理分析。当要做/维护一个 MOD 管理器、资源库/资源替换工具、汉化补丁器，或遇到「MOD 装上不生效」「改完游戏起不来」「保存后原文件坏了」「更新游戏后补丁失效」「缩略图全空白」「按需启动链接冲突」「一键启用后状态不一致」这类症状时使用；具体项目档案在 reference/。含维护协议与变更记录。"
+description: "游戏 MOD 与资源库管理器这类工具的通用经验：MOD 读写与保存语义、资源格式解析（UE4SS、Godot PCK 加解密与重建、Unity、zip 包/VAR）、参数型 MOD 与同长度补丁、加载顺序与冲突检测、完整性校验/反作弊绕过、启停列表与假脏状态、批量一键启用/禁用/排序（依赖拓扑 + 统一 reconcile）、预览图与灯箱、安装卸载与多版本兼容；链接型资源库按需启动的接管/回滚、外部管理器 Chromium IndexedDB 只读迁移、外部库根的白名单与缩略图预览、可验证的清理分析、在线资源分页截断、关注作者定向更新过慢、一键更新列表版本/预览卡片。当要做/维护一个 MOD 管理器、资源库/资源替换工具、汉化补丁器，或遇到「MOD 装上不生效」「改完游戏起不来」「保存后原文件坏了」「更新游戏后补丁失效」「缩略图全空白」「按需启动链接冲突」「一键启用后状态不一致」「在线只有两页」「更新检查卡住」这类症状时使用；具体项目档案在 reference/。含维护协议与变更记录。"
 ---
 
 # 游戏 MOD 管理器开发（类型技能）
@@ -63,6 +63,39 @@ description: "游戏 MOD 与资源库管理器这类工具的通用经验：MOD 
 
 - 重复判定先用能拿到的稳定属性：`.vmb` 只按文件名集合会误报（97 组/280 包），升级为 **文件名+文件大小集合** 后收敛到 87 组/258 包；明确标注这是“疑似”而非内容哈希，不要宣称完全等价。
 - 清理动作走已有回收站能力（如 `quick_delete_package(package_id, includeDependencies=false)`），二次确认并说明可还原；真实库验证阶段**只看按钮存在、不点击删除**，不要把真实用户包当测试数据。组内删除保留默认不递归依赖，避免误删被依赖的旧版本。
+
+### 2.5 合并独立插件管理工具（侧车桥接）
+
+- 已有独立 Tauri 插件管理器（Rust `engine-rs.exe` 读 stdin JSON / 写 stdout JSON，加 `vam-plugin-scan.exe`、`Mono.Cecil.dll`）时，不要重写插件扫描/备份逻辑：把这三个文件复制到主管理器安装目录同目录，在主程序加 `plugin_manager_ready` / `plugin_manager_call` 两个命令（`current_exe().parent()` 定位 `engine-rs.exe`，`Command::new` + stdin write + wait_with_output + `serde_json::from_str`），前端加一个插件管理页即可。
+- 插件页至少覆盖：overview（BepInEx 版本/插件数/上次加载/待重启/日志错误）、plugins（按 GUID 聚合、版本、启用/停用、上次是否加载、旧版本提示）、configs（只读查看 + 记事本打开）、logs（级别/搜索过滤）、backups（还原）、install ZIP、vambox 协同；开关/还原/安装必须显示引擎错误并刷新 state，不自行猜状态。
+- 实测验收：主管理器插件页读取真实 VaM：8 个 BepInEx 插件、BepInEx 5.4.23.0、待重启 2；只做只读 state 验证，不在真实环境点启停/安装。
+
+### 2.6 下载前严格版本比对与候选目录
+
+- 判定“缺失/需要下载”必须以真实库 `<vam_root>/AddonPackage2` 为准（存在时），按 `.var` 文件名 `^(.*)\.(\d+)\.var$` 的基名小写 + 版本整数比较：候选版本 > 本地最高版本才需要；无本地=missing，本地更高=higher，同版本=current。
+- 管理器已有去重页默认目录时，别只修 Rust：前端默认值 `${vamRootPath}/AddonPackages` 会绕过 Rust 的 `root.join("AddonPackage2").is_dir()` 判断；正确做法是让 `InstallContext` 提供 `dedupRoot`（存在 AddonPackage2 时指向真实库，否则回退 AddonPackages），前端用 `installContext.dedupRoot`；Rust `scan_for_duplicates` 再对传入的 `AddonPackages` 路径做“同级 AddonPackage2 存在则切换”的兜底。否则去重页仍会扫描链接视图。
+- 下载比对页/命令：扫描候选目录与目标真实库（默认 AddonPackage2，可手动填目标目录），候选按基名去重保留最高版本，输出 missing/upgrade/current/higher 和 neededBytes/needed 列表；重复候选数量单独统计；自带本地版本检查的 Python 下载脚本也要在下载前再查一次本地版本。
+
+### 2.7 健康检查缺失依赖的真实补全
+
+- 先统计真实缺失：依赖目标解析用 `DependencyIndex` 规则（exact id 优先；否则 creator/name 大小写不敏感 + 版本>=required；`.latest` 无最低版本），再与 Hub 对照。
+- VaM Hub `citizenx/api.php` 的 `getResourceDetail` 用 `package_name=<Creator.Package>.latest`；**不要相信返回里的 `candidate` 首项**（可能是相似但不同名的文件）。遍历 `hubFiles`，仅接受 `.var` 的 basename 与缺失包基名完全一致且版本满足的项，再下载。
+- 下载 Hub 的 `/resources/<id>/download?file=<id>` 必须带 `Cookie: vamhubconsent=yes`，并且 requests 用 `trust_env=False` 避免本机失效系统代理；不带 cookie 会拿到 HTML 同意页（看似 200、误存为 VAR 后 ZIP 校验失败）。校验字节 + ZIP 后归档 `AddonPackage2\\YYYYMMDD\\`，重扫并统计缺失行下降。
+- 剩余缺口要分类说明：Hub 无精确文件、只有旧/不同名候选、作者私有/下架；不要用相似包或忽略标记伪造“已解决”。本机实测补下 37 包（约 706MB）后缺失 1,743→1,651 行、低版本 13→6 行。
+
+### 2.8 远程浏览/更新聚合与分页（2026-12-20 补）
+
+- **分页以远端为准**：在线资源页的总数/页数必须取服务端 `total_found/total_pages`；为排序/过滤先抓固定几页再本地分页，会把总数截断（实测 46,503 条被截成“2 页”）。当 UI 每页大小与 API 默认 perpage 不同，按目标区间换算并只抓覆盖该区间的远端页窗口。
+- **更新检查避免 N+1**：逐包族请求详情（9,629 包族 × 1 次 detail，即使并发 32 仍数分钟）会让“一键更新”看起来卡死。优先按作者/批次方向用列表接口拉取再本地比对版本；配缓存、进度、取消与范围限制。
+- **按作者关注**：作者偏好按大小写不敏感存储/聚合；如果远端接口提供精确作者字段（如 `username`），别拿 `search` 或近似字段代替。
+- **更新卡片信息**：版本变化要写清“本地 vN → 远端 vM”，并带预览图、类型、作者、文件名、大小、状态；版本比较用本地同族最高版本。
+- **下载入队 ≠ 需要二次启动**：确认下载管理器的后台 worker 会自动取 Pending；加入队列后给用户明确数量/去向（下载中心），直接下载与入队两条路径保留。
+
+### 2.9 多视图重写后的能力回归与数据源一致性
+
+- **重写 UI 前先固化受保护能力清单**：分组的新建/重命名/删除/筛选/归属、规则模式与预览、多选/全选、旧入口等；只按截图复刻布局最容易丢这些软功能。重写后用可访问性树逐项检查按钮是否存在、能否触发。
+- **持久化只留一个真相源**：DB 化后，读取先 DB、空则 localStorage 并回写；所有导入入口（vambox 导入、备份恢复）必须同时写 DB，否则会被旧 DB 状态覆盖。导入合并已有记录时保留未知字段、来源、分组和规则，不要把完整对象替换成最小 `{id,name,packageIds}`。
+- **构建工作区同步**：Windows 下 `Copy-Item -LiteralPath "src\*"` 不展开通配符会导致 Rust 改动没进构建目录；用 `robocopy /E` 或逐项复制，并在构建前对比关键源文件大小/新增命令，构建后确认 `BUILD_EXIT=0` 与 exe 体积/行为。前端 `dist` 编译期嵌入，改前端必须重建壳。
 
 ## 3. 参数型 MOD 与同长度补丁
 
@@ -142,4 +175,5 @@ description: "游戏 MOD 与资源库管理器这类工具的通用经验：MOD 
 | 2026-12-20 | 扩写：新增 §2.1 链接型资源库接管/回滚、§2.2 新库根白名单与缩略图链路、§2.3 外部客户端只读迁移、§2.4 清理分析；新增 `reference/vam-manager.md`（VaM 管理器项目档案），description 补齐 VAR/缩略图/按需启动触发词 |
 | 2026-12-20 | 新增 AOT3 项目：§4 补批量启停（依赖拓扑逐项判定 + 统一 reconcile）、加载器开关文件共存与"运行时生成物≠部署物"；§7 补 Steam 游戏用 `steam://rungameid/<appid>` 启动、看加载器 done 日志验证；§0 分诊表补两行；新增 `reference/aot3-mod-manager.md`；description 补一键启用/预览图/灯箱触发词 |
 | 2026-12-20 | §7 补「交付后可删的下载件 vs 运行必需物」：MOD ZIP 原包（Downloads + 项目副本）可删，library payload / previews / state / backups 必留；删前后比对 library/启用/deployed 计数；selftest 依赖 ZIP 时 README 说明 |
+| 2026-12-20 | 补 §2.8 远程浏览/更新聚合与分页（服务端 total 为准、页窗口换算、N+1 更新检查、作者关注、更新卡片、入队语义）；§2.9 重写视图的能力回归、DB/localStorage 单一真相源与导入合并、构建工作区同步（LiteralPath 通配符坑） |
 - **打包性能**：位置相关加密下用「保持布局 + 就地补丁」，3.9GB 包 19s → 2.6s（详见 reference/defilade-modmanager.md §8）

@@ -119,13 +119,13 @@ DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描�
 | `skillcraft-from-retro` | 技能工程 / meta | 复盘沉淀流程、命名规范、防增殖、路由反模式（为什么调用不到） | 2026-12-20 |
 | `skillcraft-from-blockers` | 技能工程 / meta | 难题固化流程、四问门槛 | 2026-12-20 |
 | `desktop-app-dev` | 类型：桌面应用开发 | Tauri/Electron/Godot/pywebview 选型、打包体积、Tauri 2 `custom-protocol`/前端嵌入、PyInstaller 侧车、构建失败门禁与部署校验、启动与系统集成、部署交付、`[hidden]` 遮罩与视图切换、收尾清理中间文件（下载原包/沙箱/截图）；项目档案在 `reference/`（小蓝） | 2026-12-20 |
-| `mod-manager-dev` | 类型：MOD 与资源库管理器 | 资源格式解析（UE4SS/Godot PCK/VAR）、读写保存语义、同长度补丁、加载顺序冲突、完整性校验、批量一键启停/一键排序、预览图与灯箱、交付后可删下载件与运行必需物；链接型资源库按需启动接管/回滚、外部库根白名单与缩略图、Chromium IndexedDB 只读迁移、清理分析；项目档案在 `reference/`（ac8、Defilade、vam-manager、aot3-mod-manager） | 2026-12-20 |
+| `mod-manager-dev` | 类型：MOD 与资源库管理器 | 资源格式解析、读写保存语义、同长度补丁、加载顺序冲突、完整性校验、批量启停/排序、预览图与灯箱、交付后可删/必留、链接型库接管/回滚、外部库根白名单与缩略图、IndexedDB 只读迁移、清理分析；**插件管理侧车合并、下载前严格版本比对(dedupRoot)、Hub 缺失依赖精确补全、服务端真实分页与页窗口、更新检查 N+1、受保护能力回归、DB/localStorage 单一真相源、构建工作区同步**；项目档案在 `reference/` | 2026-12-20 |
 | `windows-desktop-app-permissions` | 平台排障 | Windows 权限/拦截类问题 | 2026-11-27 |
-| `web-human-verification` | 通用 web | 人机验证/Cloudflare 卡住时改用用户浏览器；站点记录：Nexus Mods 用默认 profile Chrome + DSH bridge 可过 CF（ego-browser 会被拦）；同源 fetch 批量取页面/图链 | 2026-12-20 |
+| `web-human-verification` | 通用 web | 人机验证/Cloudflare 卡住时改用用户浏览器；Nexus Mods 默认 profile Chrome + DSH bridge；同源 fetch 批量取页面/图链；**F95 `/dl/` hCaptcha 用 NoneCap 扩展自动通过 + 等 token 后点 Continue** | 2026-12-20 |
 | `dsh-plugin-triage` | DSH 机制 / 运维 | 插件三类分诊、删留判据、删除残留清理、配置三铁律 | 2026-11-27 |
 | `github-artifact-publish` | 交付 / 运维 | 本机产物 → GitHub 仓库 + Release：判归属、选源、脱敏闭环、认证推送、资产上传 | 2026-12-20 |
-| `game-cg-unlock` | 类型：游戏工具 | 解锁单机游戏 CG/画廊/回想/图库并导出有进度的全解锁存档：Unity/RPG Maker VX Ace/MV/Utage 的持久化 flag、入口条件、补丁核对；reference 含 NtrOffice、Fleeting Iris、Incubus、My Special Summer Vacation 2、Scars of Summer / After | 2026-12-20 |
-| `vam-resource-download` | 类型：游戏资源维护 | VaM 收藏作者资源更新：F95zone 合集解析、AddonPackage2 版本对比、MediaFire/PixelDrain 下载、VAR 校验、YYYYMMDD 日期归档、VaM 管理器与 VAMBOX 刷新 | 2026-12-20 |
+| `game-cg-unlock` | 类型：游戏工具 | 解锁单机游戏 CG/画廊/回想/图库并导出全解锁存档：Unity Mono/IL2CPP/PlayerPrefs 注册表、RPG Maker VX Ace/MV/Utage/Electron（含 Electron+Cocos）的持久化 flag、入口条件、补丁核对；reference 含 NtrOffice、Fleeting Iris、Incubus、My Special Summer Vacation 2、Scars of Summer / After、SPITE、My Summer Vacation、ElectronicStore、V-Lover、Cosplayer 妻、Village Rhapsody | 2026-12-20 |
+| `vam-resource-download` | 类型：游戏资源维护 | VaM 收藏作者更新：F95 合集解析、AddonPackage2 严格基名+版本比对/候选目录比对、MediaFire/PixelDrain/MEGA、VAR 校验/日期归档、双管理器刷新；**NoneCap 自动 hCaptcha、F95 网络不可达判定、Hub 精确依赖补全、Hub getResources 的 username/category/服务端分页、getResourceDetail 预览字段、作者级更新聚合** | 2026-12-20 |
 
 > **机器可读清单**：`~/.dsh/SKILLS-MANAGED.md` —— 任何会话讨论「技能管理」前先读它，
 > 受管范围以该文件为准；第三方技能只读、不主动提及。
@@ -226,3 +226,6 @@ DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描�
 | 2026-12-20 | 补“收尾清理中间文件”：`desktop-app-dev` §6 加多落盘位置枚举/可删与必留分类/删前后计数比对/selftest 依赖 ZIP 的 README 说明；`mod-manager-dev` §7 加下载原包可删 vs library payload/previews/state 必留；`reference/aot3-mod-manager.md` 增清理记录；§7 台账更新 |
 | 2026-12-20 | 新增 `vam-resource-download`：沉淀 VaM 收藏作者 F95zone 资源下载、版本比对、MediaFire/PixelDrain 取链、VAR 校验、按日期归档、双管理器刷新经验；§7 台账与 `SKILLS-MANAGED.md` 已同步 |
 | 2026-12-20 | **强化触发（修复"总结经验不触发、反而新建 md 文档"）**：description 首句改为「用户说…时必须先加载本技能 + 写进现有类型技能，不要只新建 xxx经验.md」；§1 加硬性要求与反例；§5.1 加反模式 5（写文档代替改技能）；§10 加交付物检查项；§7 台账更新 |
+
+| 2026-12-20 | 本轮（2026-12-20 晚）复盘：`web-human-verification` 增 F95 NoneCap hCaptcha 实测；`vam-resource-download` 增严格版本比对/目录比对/MEGA/NoneCap/网络不可达/Hub consent cookie；`mod-manager-dev` 增插件管理侧车合并、dedupRoot 前后端兜底、Hub 精确依赖补全 |
+| 2026-12-20 | 晚二轮复盘：`mod-manager-dev` 增 §2.8 远程分页/更新 N+1/关注作者/更新卡片/入队语义、§2.9 受保护能力回归/单一真相源/构建同步；`vam-resource-download` 增 Hub getResources username/category/分页字段、getResourceDetail 预览字段、作者级更新；`mod-manager-dev/reference/vam-manager.md` 增第二轮交付状态与已知残余 |
