@@ -124,8 +124,10 @@ DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描�
 | `web-human-verification` | 通用 web | 人机验证/Cloudflare 卡住时改用用户浏览器；Nexus Mods 默认 profile Chrome + DSH bridge；同源 fetch 批量取页面/图链；**F95 `/dl/` hCaptcha 用 NoneCap 扩展自动通过 + 等 token 后点 Continue** | 2026-12-20 |
 | `dsh-plugin-triage` | DSH 机制 / 运维 | 插件三类分诊、删留判据、删除残留清理、配置三铁律 | 2026-11-27 |
 | `github-artifact-publish` | 交付 / 运维 | 本机产物 → GitHub 仓库 + Release：判归属、选源、脱敏闭环、认证推送、资产上传 | 2026-12-20 |
-| `game-cg-unlock` | 类型：游戏工具 | 解锁单机游戏 CG/画廊/回想/图库并导出全解锁存档：Unity Mono/IL2CPP/PlayerPrefs 注册表、RPG Maker VX Ace/MV/Utage/Electron（含 Electron+Cocos）的持久化 flag、入口条件、补丁核对；reference 含 NtrOffice、Fleeting Iris、Incubus、My Special Summer Vacation 2、Scars of Summer / After、SPITE、My Summer Vacation、ElectronicStore、V-Lover、Cosplayer 妻、Village Rhapsody | 2026-12-20 |
+| `game-cg-unlock` | 类型：游戏工具 | 解锁单机游戏 CG/画廊/回想/图库并导出全解锁存档：Unity Mono/IL2CPP/PlayerPrefs 注册表、RPG Maker VX Ace/MV/Utage/Electron（含 Electron+Cocos）的持久化 flag、入口条件、补丁核对、网上存档下载限制；reference 含 NtrOffice、Fleeting Iris、Incubus、My Special Summer Vacation 2、Scars of Summer / After、SPITE、My Summer Vacation、ElectronicStore、V-Lover、Cosplayer 妻、Village Rhapsody、Workplace Rhapsody | 2026-12-22 |
 | `vam-resource-download` | 类型：游戏资源维护 | VaM 收藏作者更新：F95 合集解析、AddonPackage2 严格基名+版本比对/候选目录比对、MediaFire/PixelDrain/MEGA、VAR 校验/日期归档、双管理器刷新；**NoneCap 自动 hCaptcha、F95 网络不可达判定、Hub 精确依赖补全、Hub getResources 的 username/category/服务端分页、getResourceDetail 预览字段、作者级更新聚合** | 2026-12-20 |
+| `comfyui-workflow-layout` | 类型：ComfyUI 工作流排版 | 节点/分组框遮挡、高度公式、UI 自动加宽后二次校验、分组标题留白 | 2026-12-27 |
+| `minimax-h3-video-prompt` | 类型：本地视频提示词 | MiniMax H3 R2V 提示词（体式/动作分段/画风锚/声音/体液/偷窥 NTR）与 LoRA 数值 | 2026-12-27 |
 
 > **机器可读清单**：`~/.dsh/SKILLS-MANAGED.md` —— 任何会话讨论「技能管理」前先读它，
 > 受管范围以该文件为准；第三方技能只读、不主动提及。
@@ -229,3 +231,5 @@ DSH 只把每个技能的 `description` 注入上下文，模型**靠这段描�
 
 | 2026-12-20 | 本轮（2026-12-20 晚）复盘：`web-human-verification` 增 F95 NoneCap hCaptcha 实测；`vam-resource-download` 增严格版本比对/目录比对/MEGA/NoneCap/网络不可达/Hub consent cookie；`mod-manager-dev` 增插件管理侧车合并、dedupRoot 前后端兜底、Hub 精确依赖补全 |
 | 2026-12-20 | 晚二轮复盘：`mod-manager-dev` 增 §2.8 远程分页/更新 N+1/关注作者/更新卡片/入队语义、§2.9 受保护能力回归/单一真相源/构建同步；`vam-resource-download` 增 Hub getResources username/category/分页字段、getResourceDetail 预览字段、作者级更新；`mod-manager-dev/reference/vam-manager.md` 增第二轮交付状态与已知残余 |
+| 2026-12-22 | 复盘本轮 7 款游戏：`game-cg-unlock` 增 MEGA 无头 Chrome 下载、Baidu 匿名 dlink 31360/31362 限制；新增 `reference/workplace-rhapsody.md` 记录 h_storage 双 .qt 与失败原因；去重 RPG Maker MV 重复条；§7 台账更新 |
+| 2026-12-27 | 新增两个类型技能：`comfyui-workflow-layout`（工作流排版遮挡）、`minimax-h3-video-prompt`（H3 提示词与 LoRA 搭配）；§7 台账更新 |
